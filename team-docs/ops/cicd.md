@@ -58,24 +58,39 @@
 
 ## Frontend 검사
 
-`scripts/checks/frontend.sh`가 다음을 검사합니다. Python 3과 Node.js가 필요합니다.
+`scripts/checks/frontend.sh`가 다음을 검사합니다. Python 3, Node.js, npm이 필요합니다.
 
-| 대상 | 검사 |
-|---|---|
-| HTML | 태그 짝, doctype, `lang`, `charset`, `title`, 로컬 참조 대상 존재 |
-| CSS | 주석과 중괄호 짝 |
-| JavaScript | `node --check` 구문 검사(스크립트와 모듈 모두 허용) |
-| 의존성 | `frontend/package.json`의 프레임워크 의존 금지(React, Vue, Angular, Svelte 등) |
-| 단위 테스트 | `frontend/tests`의 `*.test.js`, `*.test.mjs`를 `node --test`로 실행 |
+| 대상 | 도구 | 검사 |
+|---|---|---|
+| HTML | HTMLHint | 태그 짝(닫는 태그 필수), doctype, `lang`, `title`, `id` 중복, 빈 `src` |
+| CSS | Stylelint(`stylelint-config-recommended`) | 구문 오류와 명백한 실수 |
+| JavaScript | ESLint(`eslint:recommended`) | 구문 오류와 명백한 실수. 사용하지 않는 변수는 경고 |
+| 프로젝트 정책 | `scripts/checks/frontend-policy.py` | `<meta charset>`, 로컬 리소스 참조 대상 존재, `frontend/package.json`의 프레임워크 의존 금지 |
+| 단위 테스트 | `node --test` | `frontend/tests`의 `*.test.js`, `*.test.mjs` |
 
-외부 리소스 참조는 주의로만 표시합니다.
+- 도구 버전은 `scripts/lint/package-lock.json`으로 고정하며, 로컬과 CI 모두 `npm ci`로 같은 버전을 설치합니다. `frontend.sh`가 필요할 때 자동으로 설치합니다.
+- 규칙은 `scripts/lint/`의 설정 파일(`.htmlhintrc`, `stylelint.config.mjs`, `eslint.config.mjs`)에 최소로 두며, 스타일 규칙은 강제하지 않습니다.
+- Node.js 버전은 `.node-version`에 고정하고 CI는 같은 파일을 읽습니다.
+- 외부 리소스 참조는 주의로만 표시합니다.
+- 도구 버전을 올릴 때는 `scripts/lint`에서 `npm install --save-exact <패키지>@<버전>` 후 `package-lock.json`을 함께 커밋합니다.
+- Backend 검사를 추가할 때도 자체 검사기 대신 Ruff 등 기존 도구를 같은 방식(버전 고정, 로컬과 CI 동일)으로 사용합니다.
+
+## 로컬 검사
+
+CI와 같은 스크립트를 로컬에서 실행할 수 있습니다. Python 3와 Bash가 필요하며, Frontend 검사에는 Node.js와 npm도 필요합니다.
+
+```bash
+scripts/changed-areas.sh origin/develop   # 변경된 검사 영역
+scripts/check.sh docs                     # 영역별 검사(frontend, backend 등)
+scripts/check-naming.py --branch <브랜치> --title "<PR 제목>"
+```
 
 ## 컴포넌트 검사 추가 방법
 
 컴포넌트의 첫 코드를 추가하는 Issue에서 `scripts/checks/<영역>.sh`를 함께 추가합니다.
 
 - 종료 코드 0이면 PASS, 아니면 FAIL입니다.
-- 필요한 도구(린터, 테스트 러너)는 그 Issue에서 프로젝트 단위로 추가하고, 워크플로의 설치 단계도 함께 추가합니다.
+- 필요한 도구(린터, 테스트 러너)는 직접 구현하지 않고 기존 도구를 버전을 고정해 추가하며, 워크플로의 설치 단계도 함께 추가합니다.
 - 이 파일이 없는 상태에서 영역에 코드가 있으면 UNVERIFIED가 되어 `ci-gate`가 실패합니다.
 - 컴포넌트의 이미지 빌드 Workflow도 해당 컴포넌트 Issue에서 추가합니다.
 

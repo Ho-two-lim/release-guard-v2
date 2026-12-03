@@ -14,6 +14,7 @@ while IFS= read -r f; do
     database/*) seen[database]=1 ;;
     monitoring/*) seen[monitoring]=1 ;;
     team-docs/*|README.md) seen[docs]=1 ;;
+    scripts/lint/*|scripts/checks/frontend*) seen[frontend]=1; seen[ci]=1 ;;
     .github/*|scripts/*) seen[ci]=1 ;;
   esac
 done < <(git diff --name-only "$BASE"...HEAD)

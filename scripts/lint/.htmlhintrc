@@ -1,0 +1,9 @@
+{
+  "doctype-first": true,
+  "html-lang-require": true,
+  "title-require": true,
+  "tag-pair": true,
+  "attr-no-duplication": true,
+  "id-unique": true,
+  "src-not-empty": true
+}
