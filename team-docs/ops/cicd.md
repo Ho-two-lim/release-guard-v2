@@ -4,7 +4,9 @@
 
 ## 현재 구축된 CI
 
-`.github/workflows/ci.yml` 하나가 다음 순서로 실행됩니다.
+작업 브랜치와 PR을 검사하는 `ci.yml`과 `develop` 병합 결과를 검사하는 `integration.yml`이 있습니다.
+
+### 작업 브랜치와 PR(`ci.yml`)
 
 | Job | 역할 |
 |---|---|
@@ -19,18 +21,26 @@
 | 작업 브랜치 Push | 경량 검사 |
 | `develop` 대상 PR | 기능 검증 |
 
-`develop` Push 통합 CI, `main` 릴리스 검사와 Workflow는 아직 없으며 해당 Issue에서 추가합니다.
+### develop 통합 CI(`integration.yml`)
+
+- `develop`에 병합될 때마다 실행되며, 변경 영역과 관계없이 전체 영역과 `integration`을 검사합니다.
+- 브랜치와 PR 이름 규칙 검사는 하지 않습니다.
+- 통합 테스트는 이 Workflow에서만 실행합니다. `scripts/checks/integration.sh`가 없으면 SKIPPED입니다.
+- 병합 후 `ci-gate`가 실패하면 원인을 확인하고 수정 PR로 복구합니다.
+
+`main` 릴리스 검사와 Workflow는 아직 없으며 해당 Issue에서 추가합니다.
 
 ## 검사 영역
 
 | 영역 | 해당 경로 | 현재 검사 |
 |---|---|---|
 | `backend` | `backend/` | 연결 구조만 있음 |
-| `frontend` | `frontend/` | 연결 구조만 있음 |
+| `frontend` | `frontend/` | HTML, CSS, JavaScript 정적 검사와 단위 테스트 |
 | `database` | `database/` | 연결 구조만 있음 |
 | `monitoring` | `monitoring/` | 연결 구조만 있음 |
 | `docs` | `team-docs/`, `README.md` | 문서 검사 |
 | `ci` | `.github/`, `scripts/` | 스크립트 구문 검사 |
+| `integration` | 전체 | 통합 CI에서만 실행, 통합 테스트 추가 전까지 SKIPPED |
 
 `scripts/check.sh <영역>`을 로컬과 CI가 같이 사용합니다.
 
@@ -45,6 +55,20 @@
 
 - UNVERIFIED와 SKIPPED는 검증 성공으로 세지 않습니다. 필수 검사가 실패했거나 검증하지 못했으면 작업은 완료가 아닙니다.
 - 선행 Job이 성공하지 않으면 `ci-gate`는 실패합니다.
+
+## Frontend 검사
+
+`scripts/checks/frontend.sh`가 다음을 검사합니다. Python 3과 Node.js가 필요합니다.
+
+| 대상 | 검사 |
+|---|---|
+| HTML | 태그 짝, doctype, `lang`, `charset`, `title`, 로컬 참조 대상 존재 |
+| CSS | 주석과 중괄호 짝 |
+| JavaScript | `node --check` 구문 검사(스크립트와 모듈 모두 허용) |
+| 의존성 | `frontend/package.json`의 프레임워크 의존 금지(React, Vue, Angular, Svelte 등) |
+| 단위 테스트 | `frontend/tests`의 `*.test.js`, `*.test.mjs`를 `node --test`로 실행 |
+
+외부 리소스 참조는 주의로만 표시합니다.
 
 ## 컴포넌트 검사 추가 방법
 
