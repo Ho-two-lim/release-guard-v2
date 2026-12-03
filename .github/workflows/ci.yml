@@ -1,0 +1,65 @@
+name: CI
+
+# 작업 브랜치 Push(경량 검사)와 develop 대상 PR(기능 검증)에서 같은 검사를 실행합니다.
+# develop Push 통합 CI와 main 릴리스 Workflow는 해당 기능을 구축할 때 추가합니다.
+on:
+  push:
+    branches-ignore:
+      - main
+      - develop
+  pull_request:
+    branches:
+      - develop
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  meta:
+    name: meta
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      areas: ${{ steps.areas.outputs.areas }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: areas
+        run: |
+          areas="$(scripts/changed-areas.sh origin/develop)"
+          echo "변경 영역: ${areas:-없음}"
+          echo "areas=$areas" >> "$GITHUB_OUTPUT"
+
+  checks:
+    name: checks
+    needs: meta
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      statuses: ${{ steps.run.outputs.statuses }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: run
+        env:
+          AREAS: ${{ needs.meta.outputs.areas }}
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: scripts/run-checks.sh "$AREAS"
+
+  ci-gate:
+    name: ci-gate
+    needs: [meta, checks]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          STATUSES: ${{ needs.checks.outputs.statuses }}
+          JOBS: meta=${{ needs.meta.result }} checks=${{ needs.checks.result }}
+        run: python3 scripts/ci-gate.py --jobs "$JOBS" "$STATUSES"

@@ -1,0 +1,48 @@
+name: 기능 작업
+description: 브랜치와 PR로 구현하는 기능, 수정, 문서, CI 작업
+title: "<type>(<scope>): 요약"
+body:
+  - type: markdown
+    attributes:
+      value: |
+        제목에는 Issue 번호를 넣지 않습니다. 작업 브랜치는 `<type>/<Issue 번호>-<kebab>` 형식으로 관리자가 만듭니다.
+  - type: textarea
+    id: purpose
+    attributes:
+      label: 목적
+      description: 이 작업이 필요한 이유와 배경을 적습니다.
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: 범위
+      description: 작업 항목을 체크리스트로 적습니다. 제외 범위도 함께 적습니다.
+      value: |
+        - [ ] 
+        
+        제외:
+        - 
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: 완료 조건
+      description: 구현, 테스트, 문서 갱신, 통합 검증, 배포 검증(필요한 경우) 기준으로 적습니다.
+      value: |
+        - [ ] 구현과 테스트 완료
+        - [ ] 파트 문서 갱신
+        - [ ] develop 대상 PR 병합과 통합 CI 통과
+    validations:
+      required: true
+  - type: input
+    id: depends
+    attributes:
+      label: 선행 Issue
+      description: 먼저 병합되어야 하는 Issue 번호입니다. 없으면 비워 둡니다.
+  - type: textarea
+    id: refs
+    attributes:
+      label: 참고 문서
+      description: 관련 `team-docs` 문서나 계획서 절을 적습니다.
