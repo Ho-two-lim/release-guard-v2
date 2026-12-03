@@ -12,7 +12,7 @@ OpenShift(ROSA) 클러스터에서 서비스 가용성과 네트워크 접근 �
 | `monitoring/` | Gatus 설정과 Probe |
 | `scripts/` | 검사와 CI 스크립트 |
 | `team-docs/` | 팀 공통 문서([안내](team-docs/README.md)) |
-| `.github/` | Workflow, Issue Form, PR 템플릿 |
+| `.github/` | Workflow, Issue·PR 템플릿 |
 
 각 컴포넌트의 실행 파일과 설정 파일은 해당 기능 Issue에서 추가합니다.
 
