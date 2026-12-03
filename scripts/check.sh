@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # 영역별 검사. 로컬과 CI가 같은 스크립트를 사용합니다.
-# 사용: scripts/check.sh <backend|frontend|database|monitoring|docs|ci>
+# 사용: scripts/check.sh <backend|frontend|database|monitoring|docs|ci|integration>
 # 마지막 줄에 STATUS=<PASS|FAIL|UNVERIFIED|SKIPPED>를 출력합니다.
 # 종료 코드: PASS, SKIPPED는 0 / FAIL은 1 / UNVERIFIED는 3 / 사용 오류는 2
 #
@@ -50,8 +50,16 @@ case "$AREA" in
     echo "$AREA: 코드가 있으나 scripts/checks/$AREA.sh가 없어 검증하지 못했습니다."
     finish UNVERIFIED
     ;;
+  integration)
+    # 통합 테스트는 develop Push 통합 CI에서만 실행합니다. 테스트가 아직 없으면 SKIPPED입니다.
+    if [ -f scripts/checks/integration.sh ]; then
+      bash scripts/checks/integration.sh && finish PASS || finish FAIL
+    fi
+    echo "integration: scripts/checks/integration.sh가 아직 없어 실행하지 않습니다."
+    finish SKIPPED
+    ;;
   *)
-    echo "사용법: scripts/check.sh <backend|frontend|database|monitoring|docs|ci>" >&2
+    echo "사용법: scripts/check.sh <backend|frontend|database|monitoring|docs|ci|integration>" >&2
     exit 2
     ;;
 esac

@@ -1,0 +1,41 @@
+name: Integration
+
+# develop에 병합된 결과를 전체 영역 기준으로 검증합니다. 통합 테스트는 이 Workflow에서만 실행합니다.
+on:
+  push:
+    branches:
+      - develop
+
+permissions:
+  contents: read
+
+concurrency:
+  group: integration-develop
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    name: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      statuses: ${{ steps.run.outputs.statuses }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: run
+        env:
+          SKIP_NAMING: "1"
+        run: scripts/run-checks.sh "backend frontend database monitoring docs ci integration"
+
+  ci-gate:
+    name: ci-gate
+    needs: [checks]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          STATUSES: ${{ needs.checks.outputs.statuses }}
+          JOBS: checks=${{ needs.checks.result }}
+        run: python3 scripts/ci-gate.py --jobs "$JOBS" "$STATUSES"

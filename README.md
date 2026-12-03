@@ -34,10 +34,10 @@ OpenShift(ROSA) 클러스터에서 서비스 가용성과 네트워크 접근 �
 
 ## 로컬 검사
 
-CI와 같은 스크립트를 로컬에서 실행할 수 있습니다. Python 3와 Bash가 필요합니다.
+CI와 같은 스크립트를 로컬에서 실행할 수 있습니다. Python 3와 Bash가 필요하며, Frontend 검사에는 Node.js도 필요합니다.
 
 ```bash
 scripts/changed-areas.sh origin/develop   # 변경된 검사 영역
-scripts/check.sh docs                     # 영역별 검사
+scripts/check.sh docs                     # 영역별 검사(frontend, backend 등)
 scripts/check-naming.py --branch <브랜치> --title "<PR 제목>"
 ```
