@@ -75,6 +75,16 @@
 - 도구 버전을 올릴 때는 `scripts/lint`에서 `npm install --save-exact <패키지>@<버전>` 후 `package-lock.json`을 함께 커밋합니다.
 - Backend 검사를 추가할 때도 자체 검사기 대신 Ruff 등 기존 도구를 같은 방식(버전 고정, 로컬과 CI 동일)으로 사용합니다.
 
+## 로컬 검사
+
+CI와 같은 스크립트를 로컬에서 실행할 수 있습니다. Python 3와 Bash가 필요하며, Frontend 검사에는 Node.js와 npm도 필요합니다.
+
+```bash
+scripts/changed-areas.sh origin/develop   # 변경된 검사 영역
+scripts/check.sh docs                     # 영역별 검사(frontend, backend 등)
+scripts/check-naming.py --branch <브랜치> --title "<PR 제목>"
+```
+
 ## 컴포넌트 검사 추가 방법
 
 컴포넌트의 첫 코드를 추가하는 Issue에서 `scripts/checks/<영역>.sh`를 함께 추가합니다.
