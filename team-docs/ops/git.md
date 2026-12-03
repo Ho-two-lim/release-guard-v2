@@ -33,7 +33,7 @@
 
 - type: `feat`, `fix`, `refactor`, `docs`, `chore`, `ci`, `test`
 - scope: `backend`, `frontend`, `database`, `monitoring`, `scripts`, `docs`, `ci`, `gitops`, `common`
-- 브랜치 type과 PR 제목 type은 같아야 하며, CI가 검사합니다. 따라서 PR 제목 type은 그 PR을 올리는 브랜치의 type을 따릅니다(`feat/backend`는 `feat(...)`).
+- 브랜치 이름과 커밋·PR 제목 형식은 CI가 각각 독립적으로 검사하며, 서로의 type을 맞추지 않습니다. 고정 브랜치는 담당 영역을, 커밋과 PR의 type은 실제 변경 목적을 뜻합니다(`feat/backend`에서 `fix`, `refactor`, `test` PR도 올릴 수 있습니다).
 
 ## 작업 흐름
 
