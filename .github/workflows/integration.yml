@@ -22,6 +22,11 @@ jobs:
       statuses: ${{ steps.run.outputs.statuses }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+          cache-dependency-path: scripts/lint/package-lock.json
       - id: run
         env:
           SKIP_NAMING: "1"
