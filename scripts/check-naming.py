@@ -2,7 +2,7 @@
 """브랜치 이름과 PR 제목 규칙을 검사합니다.
 
 사용: check-naming.py --branch <이름> [--title <PR 제목>]
-브랜치: <type>/<Issue 번호>-<kebab>   PR 제목: <type>(<scope>): <한국어 요약>
+브랜치: <type>/<kebab>   PR 제목: <type>(<scope>): <한국어 요약>
 종료 코드: 0 통과, 1 위반
 """
 import argparse
@@ -11,7 +11,7 @@ import sys
 
 TYPES = "feat|fix|refactor|docs|chore|ci|test"
 SCOPES = "backend|frontend|database|monitoring|scripts|docs|ci|gitops|common"
-BRANCH = re.compile(rf"^({TYPES})/[0-9]+-[a-z0-9]+(-[a-z0-9]+)*$")
+BRANCH = re.compile(rf"^({TYPES})/[a-z][a-z0-9]*(-[a-z0-9]+)*$")
 TITLE = re.compile(rf"^({TYPES})\(({SCOPES})\): (.+)$")
 
 
@@ -23,7 +23,7 @@ def main():
     errs = []
     bm = BRANCH.match(a.branch)
     if not bm:
-        errs.append(f"브랜치 이름이 규칙에 맞지 않습니다: {a.branch} (형식: <type>/<Issue 번호>-<kebab>)")
+        errs.append(f"브랜치 이름이 규칙에 맞지 않습니다: {a.branch} (형식: <type>/<kebab>)")
     if a.title:
         tm = TITLE.match(a.title)
         if not tm:

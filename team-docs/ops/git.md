@@ -5,32 +5,44 @@
 | 브랜치 | 용도 | 병합 방식 |
 |---|---|---|
 | `main` | 릴리스 | develop에서 PR, 병합 커밋 |
-| `develop` | 통합 | 작업 브랜치에서 PR, 스쿼시 |
-| `<type>/<Issue 번호>-<kebab>` | 작업 | develop에서 분기 |
+| `develop` | 통합 | 작업 브랜치에서 PR, 병합 커밋 |
+| `docs/common` | 공통 명세와 문서 | develop에서 분기, 삭제하지 않음 |
+| `feat/frontend` | Frontend | 같음 |
+| `feat/backend` | Backend | 같음 |
+| `feat/database` | Database | 같음 |
+| `feat/monitoring` | Monitoring | 같음 |
+| `ci/pipeline` | CI/CD | 같음 |
 
 - `main`과 `develop`에 직접 Push하지 않습니다.
-- 작업 브랜치는 관리자가 Issue와 함께 만들어 배정하며, 선행 PR이 병합된 뒤 최신 `develop`에서 분기합니다.
-- 병합 후 작업 브랜치는 자동 삭제됩니다.
+- 작업 브랜치는 영역별 고정 브랜치입니다. PR을 병합해도 자동으로 삭제되지 않으며, 계속 같은 브랜치에서 작업합니다.
+- 작업을 시작하기 전에 최신 `develop`을 반영합니다.
+
+  ```bash
+  git fetch origin
+  git switch feat/backend            # 자기 영역 브랜치
+  git merge origin/develop           # 최신 develop 반영(rebase하지 않음)
+  ```
 
 ## 이름 규칙
 
 | 대상 | 형식 | 예 |
 |---|---|---|
-| 브랜치 | `<type>/<Issue 번호>-<kebab>` | `feat/10-backend` |
+| 브랜치 | `<type>/<이름>`(Issue 번호 없음) | `feat/backend` |
 | 커밋과 PR 제목 | `<type>(<scope>): <한국어 명사구>` | `feat(backend): 판정 Worker 구현` |
 | Issue 제목 | 번호 없이 `<type>(<scope>): 요약` | |
 
 - type: `feat`, `fix`, `refactor`, `docs`, `chore`, `ci`, `test`
 - scope: `backend`, `frontend`, `database`, `monitoring`, `scripts`, `docs`, `ci`, `gitops`, `common`
-- 브랜치 type과 PR 제목 type은 같아야 하며, CI가 검사합니다.
+- 브랜치 type과 PR 제목 type은 같아야 하며, CI가 검사합니다. 따라서 PR 제목 type은 그 PR을 올리는 브랜치의 type을 따릅니다(`feat/backend`는 `feat(...)`).
 
 ## 작업 흐름
 
-1. 관리자가 Issue를 만들고 담당자와 브랜치를 배정합니다. Issue는 기능 단위(공통 명세, Frontend, Monitoring, Backend, Database, CI/CD)이며, Sprint별 개발 작업은 본문 체크리스트로 관리합니다.
-2. 담당자가 `git fetch origin`과 `git switch <브랜치>`로 배정된 브랜치를 가져와 구현하며, 커밋과 Push를 반복합니다. Push마다 CI가 실행됩니다.
-3. 기능 검증과 파트 문서 갱신 후 `develop` 대상 PR을 만듭니다.
-4. 리뷰와 CI 통과 후 관리자가 병합합니다. 병합 후 `develop` 통합 CI 결과를 확인합니다.
-5. 완료 기준을 충족하면 Issue를 닫습니다.
+1. 관리자가 Issue를 만들고 담당자를 배정합니다. Issue는 기능 단위(공통 명세, Frontend, Monitoring, Backend, Database, CI/CD)이며, Sprint별 개발 작업은 본문 체크리스트로 관리합니다.
+2. 담당자가 자기 영역 브랜치에 최신 `develop`을 반영한 뒤 구현하며, 커밋과 Push를 반복합니다. Push마다 CI가 실행됩니다.
+3. 기능 검증과 파트 문서 갱신 후 `develop` 대상 PR을 만듭니다. PR 본문의 `관련 이슈`에 Issue 번호를 적어 연결합니다.
+4. 리뷰와 CI 통과 후 관리자가 병합 커밋 방식으로 병합합니다. 병합 후 `develop` 통합 CI 결과를 확인합니다.
+5. 병합 후 다른 영역의 변경이 `develop`에 들어오므로, 다음 작업을 시작하기 전에 다시 최신 `develop`을 반영합니다.
+6. 완료 기준을 충족하면 Issue를 닫습니다.
 
 ## 기록별 역할
 
@@ -52,7 +64,7 @@
 
 ## PR과 기록
 
-- PR 본문에는 `관련 이슈: #번호`를 적고 실행하지 못한 검증은 성공으로 적지 않습니다.
+- Issue와 PR의 연결은 PR 본문의 `관련 이슈: #번호`로 관리하며, 브랜치 이름에는 Issue 번호를 쓰지 않습니다. 실행하지 못한 검증은 성공으로 적지 않습니다.
 - PR을 만든 사람은 직접 병합하지 않습니다. CI가 실패했거나 UNVERIFIED인 PR은 병합하지 않습니다.
 - 병합으로 Issue가 자동 종료된다고 가정하지 않습니다.
 - 커밋과 PR에 AI 도구 서명(`Co-Authored-By`, 자동 생성 문구)을 넣지 않습니다. 실제 작성자 정보는 정확히 유지합니다.
