@@ -1,0 +1,31 @@
+# 운영체제, 편집기
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Node
+node_modules/
+
+# 환경 설정과 인증 정보
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+kubeconfig*
+
+# 로그, 임시 파일
+*.log
+tmp/
