@@ -1,0 +1,76 @@
+name: Release check
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  detect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      build: ${{ steps.plan.outputs.build }}
+      fixture: ${{ steps.fixture.outputs.build }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: plan
+        # PR에는 비공개 GitOps 인증 정보를 넘기지 않아 전체 소스 트리를 검사합니다.
+        run: scripts/release/detect.sh "" "$GITHUB_SHA" --github-output
+      - id: fixture
+        # Release 스크립트나 빌드 워크플로가 바뀌면 fixture를 빌드합니다.
+        env:
+          RELEASE_FIXTURE: "true"
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+        run: scripts/release/detect.sh "" "$GITHUB_SHA" --github-output --fixture-base "$PR_BASE"
+
+  build:
+    needs: detect
+    if: needs.detect.outputs.build != '[]'
+    strategy:
+      fail-fast: true
+      matrix:
+        component: ${{ fromJSON(needs.detect.outputs.build) }}
+    uses: ./.github/workflows/release-build.yml
+    with:
+      component: ${{ toJSON(matrix.component) }}
+      publish: false
+      fixture: false
+
+  fixture:
+    needs: detect
+    if: needs.detect.outputs.fixture != '[]'
+    strategy:
+      fail-fast: true
+      matrix:
+        component: ${{ fromJSON(needs.detect.outputs.fixture) }}
+    uses: ./.github/workflows/release-build.yml
+    with:
+      component: ${{ toJSON(matrix.component) }}
+      publish: false
+      fixture: true
+
+  release-check:
+    needs: [detect, build, fixture]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      DETECT_RESULT: ${{ needs.detect.result }}
+      BUILD_RESULT: ${{ needs.build.result }}
+      FIXTURE_RESULT: ${{ needs.fixture.result }}
+    steps:
+      - run: |
+          set -euo pipefail
+          [[ "$DETECT_RESULT" == success ]]
+          [[ "$BUILD_RESULT" == success || "$BUILD_RESULT" == skipped ]]
+          [[ "$FIXTURE_RESULT" == success || "$FIXTURE_RESULT" == skipped ]]

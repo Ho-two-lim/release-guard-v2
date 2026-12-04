@@ -1,0 +1,50 @@
+name: Integration
+
+# develop에 병합된 결과를 전체 영역 기준으로 검증합니다. 통합 테스트는 이 Workflow에서만 실행합니다.
+on:
+  push:
+    branches:
+      - develop
+
+permissions:
+  contents: read
+
+concurrency:
+  group: integration-develop
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    name: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      statuses: ${{ steps.run.outputs.statuses }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+          cache-dependency-path: scripts/lint/package-lock.json
+      - name: 검사 도구 준비
+        run: |
+          read -ra areas <<< "$(scripts/changed-areas.sh --all)"
+          scripts/install-ci-tools.sh "${areas[@]}"
+      - id: run
+        env:
+          SKIP_NAMING: "1"
+        run: scripts/run-checks.sh "$(scripts/changed-areas.sh --all)"
+
+  ci-gate:
+    name: ci-gate
+    needs: [checks]
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - env:
+          STATUSES: ${{ needs.checks.outputs.statuses }}
+          JOBS: checks=${{ needs.checks.result }}
+        run: python3 scripts/ci-gate.py --jobs "$JOBS" "$STATUSES"

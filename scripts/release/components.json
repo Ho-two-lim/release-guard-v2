@@ -1,0 +1,57 @@
+{
+  "common_paths": [
+    "shared/**"
+  ],
+  "components": [
+    {
+      "name": "frontend",
+      "kind": "image",
+      "paths": [
+        "frontend/**"
+      ],
+      "dockerfile": "frontend/Dockerfile",
+      "context": "frontend",
+      "image": "ghcr.io/ho-two-lim/release-guard-frontend",
+      "gitops_image_name": "release-guard-frontend",
+      "fixture_smoke_path": "/"
+    },
+    {
+      "name": "backend",
+      "kind": "image",
+      "paths": [
+        "backend/**"
+      ],
+      "dockerfile": "backend/Dockerfile",
+      "context": "backend",
+      "image": "ghcr.io/ho-two-lim/release-guard-backend",
+      "gitops_image_name": "release-guard-backend",
+      "fixture_smoke_path": "/healthz"
+    },
+    {
+      "name": "database",
+      "kind": "config",
+      "paths": [
+        "database/migrations/**"
+      ],
+      "dockerfile": null,
+      "context": null,
+      "image": null,
+      "gitops_image_name": null,
+      "file_glob": "database/migrations/*.sql"
+    },
+    {
+      "name": "monitoring",
+      "kind": "config",
+      "paths": [
+        "monitoring/config.yaml"
+      ],
+      "dockerfile": null,
+      "context": null,
+      "image": null,
+      "gitops_image_name": null,
+      "files": {
+        "monitoring/config.yaml": "config.yaml"
+      }
+    }
+  ]
+}
