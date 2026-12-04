@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ReleaseGuard</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+  <link rel="stylesheet" href="style.css">
+  <!-- mock.js: 주소에 ?mock=s2 처럼 붙였을 때만 사용하는 개발용 가짜 데이터 -->
+  <script src="mock.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="18" height="18"><path fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round" d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6l8-3zM8.5 12l2.5 2.5 4.5-5"/></svg>
+      </span>
+      <div><strong>ReleaseGuard</strong><small>가용성 · 접근 정책 검증</small></div>
+    </div>
+    <nav>
+      <a class="nav" data-page="overview" href="#overview">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8"
+          d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>
+        개요</a>
+      <a class="nav" data-page="paths" href="#paths">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8"
+          stroke-linecap="round" d="M8 18h6a3 3 0 0 0 0-6h-4a3 3 0 0 1 0-6h6M6 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM18 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z"/></svg>
+        접근 경로</a>
+      <a class="nav" data-page="history" href="#history">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8"
+          stroke-linecap="round" d="M12 8v4l3 2M20 12a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z"/></svg>
+        이력 · 상태</a>
+    </nav>
+    <div class="source" id="probe-summary">
+      <span class="live"></span>
+      <div><strong>Probe · Proxy</strong><small>PostgREST · 10초 갱신</small></div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="pagehead">
+      <div>
+        <p class="eyebrow" id="eyebrow"></p>
+        <h1 id="title">ReleaseGuard</h1>
+      </div>
+      <div class="actions">
+        <span class="updated" id="updated"></span>
+        <button type="button" class="btn" id="refresh">
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2"
+            d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg>새로 고침</button>
+      </div>
+    </header>
+    <div id="stale" class="alert warn" role="status" hidden></div>
+    <main id="app"><p class="loading">불러오는 중...</p></main>
+  </div>
+</body>
+</html>
