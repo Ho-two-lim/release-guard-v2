@@ -123,6 +123,13 @@ class DetectTest(unittest.TestCase):
         self.commit({"scripts/release/detect.sh": "updated"})
         self.assert_targets(self.detect("", "HEAD", True, "--fixture-base", base), ("frontend",))
 
+    def test_pr_fixture_for_release_workflow_change(self):
+        base = self.commit({"scripts/release/fixtures/frontend/Dockerfile": ""})
+        self.commit({".github/workflows/ci.yml": "unrelated workflow"})
+        self.assert_targets(self.detect("", "HEAD", True, "--fixture-base", base))
+        self.commit({".github/workflows/release-build.yml": "release build change"})
+        self.assert_targets(self.detect("", "HEAD", True, "--fixture-base", base), ("frontend",))
+
 
 if __name__ == "__main__":
     unittest.main()

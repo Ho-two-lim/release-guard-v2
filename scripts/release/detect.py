@@ -25,7 +25,10 @@ def plan(base, target, fixture, fixture_base=None):
     target = target.stdout.decode().strip()
     registry = json.loads(git("show", f"{target}:scripts/release/components.json").stdout)
     if fixture and fixture_base is not None:
-        diff = git("diff", "--name-only", "-z", fixture_base, target, "--", "scripts/release/")
+        diff = git(
+            "diff", "--name-only", "-z", fixture_base, target, "--",
+            "scripts/release/", ":(glob).github/workflows/release*.yml",
+        )
         diff.check_returncode()
         if not diff.stdout:
             return {"build": [], "config": [], "skip_reason": "Fixture 관련 변경 없음"}

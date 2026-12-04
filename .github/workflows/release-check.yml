@@ -27,6 +27,7 @@ jobs:
         # PR에는 비공개 GitOps 인증 정보를 넘기지 않아 전체 소스 트리를 검사합니다.
         run: scripts/release/detect.sh "" "$GITHUB_SHA" --github-output
       - id: fixture
+        # Release 스크립트나 빌드 워크플로가 바뀌면 fixture를 빌드합니다.
         env:
           RELEASE_FIXTURE: "true"
           PR_BASE: ${{ github.event.pull_request.base.sha }}

@@ -26,12 +26,17 @@ if [[ "$branch" == release-fixture ]] &&
 fi
 
 # 비공개 GitOps의 rebase용 읽기와 Push에만 메모리에서 인증 헤더를 전달합니다.
-token="${GITOPS_PUSH_TOKEN:?GitOps 인증이 필요합니다.}"
+set +x
+auth="$(printf 'x-access-token:%s' "${GITOPS_PUSH_TOKEN:?GitOps 인증이 필요합니다.}" | base64 -w0)"
 unset GITOPS_PUSH_TOKEN
+if [[ "${GITHUB_ACTIONS:-}" == true ]]; then
+  # 러너가 이 제어 명령을 처리하고 값을 로그에서 마스킹합니다.
+  printf '::add-mask::%s\n' "$auth"
+fi
 git_remote() {
   GIT_CONFIG_COUNT=1 \
     GIT_CONFIG_KEY_0='http.https://github.com/.extraheader' \
-    GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$token" | base64 -w0)" \
+    GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth" \
     git -C "$gitops" "$@"
 }
 
@@ -45,15 +50,19 @@ if [[ "$branch" == main ]]; then
 fi
 previous="$(python3 -I scripts/release/detect.py --state-source "$gitops")"
 if [[ -n "$previous" ]] && ! git merge-base --is-ancestor "$previous" "$GITHUB_SHA"; then
-  echo "GitOps sourceCommit($previous)이 대상 Commit의 조상이 아니므로 갱신을 생략합니다."
-  exit 0
+  if git merge-base --is-ancestor "$GITHUB_SHA" "$previous"; then
+    echo "대상 Commit($GITHUB_SHA)이 이미 반영된 GitOps sourceCommit($previous)보다 오래되어 갱신을 생략합니다."
+    exit 0
+  fi
+  echo "GitOps sourceCommit($previous)과 대상 Commit($GITHUB_SHA)의 조상 관계를 확인할 수 없습니다. 소스 이력을 확인하십시오." >&2
+  exit 1
 fi
 if [[ "$RELEASE_FIXTURE" != true && "$previous" != "$BASELINE" ]]; then
   if [[ "$previous" == "$GITHUB_SHA" ]]; then
     echo "동일 소스 Commit이 이미 반영되어 있습니다."
     exit 0
   fi
-  echo "GitOps 기준 Commit이 변경되었습니다. 최신 상태에서 Release를 다시 실행해야 합니다." >&2
+  echo "GitOps 기준 Commit이 변경되었습니다. 실패한 Job만 재실행하면 같은 오류가 반복됩니다. 전체 Workflow를 다시 실행(Re-run all jobs)하십시오." >&2
   exit 1
 fi
 

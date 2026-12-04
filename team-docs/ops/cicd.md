@@ -12,7 +12,7 @@
 
 `ci.yml`의 `meta` Job은 작업 브랜치에서 `origin/develop`, PR에서 대상 브랜치와 비교합니다. `checks` Job은 `scripts/run-checks.sh`를 호출하고 `ci-gate`가 결과를 판정합니다. 이름 검사 규칙은 [git.md](git.md)를 따르며, 통합 CI와 `main` 승격 PR에서는 이름 검사를 생략합니다.
 
-`release-check.yml`은 모든 main 대상 PR의 병합 트리에서 실제 컴포넌트 빌드를 검사합니다. `scripts/release/**`가 바뀐 PR에서는 fixture 빌드도 검사합니다. PR은 비공개 GitOps 기준에 접근할 수 없으므로 첫 릴리스와 같은 전체 검사 경로를 사용합니다. 빌드 결과는 러너에 로드하고 `push: false`를 사용합니다.
+`release-check.yml`은 모든 main 대상 PR의 병합 트리에서 실제 컴포넌트 빌드를 검사합니다. `scripts/release/**` 또는 `.github/workflows/release*.yml`이 바뀐 PR에서는 fixture 빌드도 검사합니다. PR은 비공개 GitOps 기준에 접근할 수 없으므로 첫 릴리스와 같은 전체 검사 경로를 사용합니다. 빌드 결과는 러너에 로드하고 `push: false`를 사용합니다.
 
 ## 검사 영역
 
@@ -65,11 +65,14 @@ python3 -I scripts/release/test-update-gitops.py
 1. `release.yml`이 GitOps `main`의 `deploy/rosa/release-state.yaml`에서 마지막 정상 반영 `sourceCommit`을 읽습니다. 기준이 비어 있거나 비교할 수 없으면 감지는 전체 컴포넌트를 대상으로 합니다.
 2. 감지는 레지스트리로 변경을 분류합니다. `shared/**`는 모든 이미지에 영향을 주며, `team-docs/**`, 루트 `README.md` 또는 CI 파일만 바뀌면 설정 복사와 이미지 게시를 생략합니다. Dockerfile이 없는 이미지는 `SKIPPED(Dockerfile 없음)`을 기록합니다.
 3. Buildx가 이미지별로 빌드하고 GHCR에 `sha-<소스 Commit 앞 12자리>` 태그를 게시합니다. 이미 해당 태그가 있으면 Digest를 재사용합니다. 빌드 시 소스 Commit을 OCI revision 라벨에 기록하고, 게시된 Digest를 다시 조회해 확인합니다.
-4. 모든 이미지 검증이 성공하거나 설정 처리만 필요할 때 GitOps를 갱신합니다. 갱신 전에 GitOps의 소스 Commit이 대상의 조상인지 확인합니다. 순서가 역전된 실행은 로그에 이유를 남기고 종료합니다. GitOps 기준을 읽을 수 없는 경우에는 실행 순서를 확인할 수 있을 때까지 갱신을 생략합니다.
-5. `kustomize edit set image`로 Digest를 지정하고 설정을 복사한 뒤 GitOps의 `scripts/validate.sh`를 실행합니다. 변경이 있을 때만 소스 Commit, 실행 URL, Digest를 담은 GitOps Commit을 게시합니다. 갱신 전에 원격 브랜치를 한 번 rebase하고 검증한 결과를 한 번 Push합니다. Push가 실패하면 다음 Release가 마지막 정상 반영 Commit부터 다시 비교합니다.
+4. 모든 이미지 검증이 성공하거나 설정 처리만 필요할 때 GitOps를 갱신합니다. 갱신 전에 GitOps의 소스 Commit이 대상의 조상인지 확인합니다. 순서가 역전된 실행은 로그에 이유를 남기고 종료합니다. 두 Commit이 서로의 조상이 아니거나 이력을 확인할 수 없으면 갱신이 실패합니다.
+5. `kustomize edit set image`로 Digest를 지정하고 설정을 복사한 뒤 GitOps의 `scripts/validate.sh`를 실행합니다. 변경이 있을 때만 소스 Commit, 실행 URL, Digest를 담은 GitOps Commit을 게시합니다. 갱신 전에 원격 브랜치를 한 번 rebase하고 검증한 결과를 한 번 Push합니다.
 6. Argo CD는 자동 동기화 활성화 후 GitOps `main`을 ROSA에 반영합니다. GitHub Actions에는 ROSA 접근 권한이 필요하지 않습니다. ConfigMap 이름의 해시가 바뀌면 해당 설정을 쓰는 Pod만 재시작됩니다.
 
-#GitHub Actions 동시성 그룹은 실행 중인 작업 외에 대기 실행을 한 건 유지합니다. 새 실행이 대기하면 이전 대기 실행이 취소될 수 있습니다.
+GitOps 기준 SHA가 감지 이후에 바뀌면 실패한 Job만 다시 실행해도 같은 오류가 반복되므로 전체 Workflow를 다시 실행(Re-run all jobs)해야 합니다. Push 거절(`[rejected]`)은 GitOps의 기준 SHA가 그대로라면 갱신 Job만 다시 실행해도 복구됩니다.
+
+`rebuild_all` 수동 실행은 `release-rebuild` 그룹을 사용하며, fixture 모드에서는 `release-fixture` 그룹을 사용합니다. GitOps 갱신은 `gitops-update` 그룹에서 직렬화합니다.
+GitHub Actions 동시성 그룹은 실행 중인 작업 외에 대기 실행을 한 건 유지합니다. 새 실행이 대기하면 이전 대기 실행이 취소될 수 있습니다.
 취소된 실행은 GitOps의 `sourceCommit`을 전진시키지 않으므로 다음 실행은 마지막으로 반영된 SHA부터 비교해 취소된 릴리스의 변경도 포함합니다.
 
 ## Fixture 검증
@@ -99,11 +102,15 @@ python3 -I scripts/release/test-update-gitops.py
 
 ShellCheck 0.10.0, actionlint, Hadolint, Ruff는 고정 SHA256으로 다운로드 파일을 검증합니다. ShellCheck는 러너 기본 0.9.0 대신 로컬과 동일한 0.10.0을 사용합니다. ShellCheck 릴리스 압축의 바이너리 해시는 공식 컨테이너 이미지의 바이너리와 대조했습니다. CI에서 ShellCheck 진단은 직접 검사와 actionlint 연동 검사 모두 경고 이상을 실패로 판정합니다.
 
+Kustomize 버전과 체크섬은 v2와 GitOps에 고정되어 있으므로 버전 갱신 시 두 저장소를 함께 수정합니다.
+
 ## GitOps 롤백
 
-GitOps 롤백은 이미지 Digest만 되돌리고 `release-state.yaml`의 `sourceCommit`을 되돌린 릴리스의 값으로 유지합니다. 다음 Release가 해당 소스 Commit 이후의 변경만 비교하므로 무관한 컴포넌트 릴리스에서 되돌린 이미지가 다시 배포되지 않습니다. 영구 해결은 v2 소스 변경을 되돌리는 PR로 반영합니다. 실행 절차는 [GitOps 롤백 문서](https://github.com/Ho-two-lim/release-guard-gitops/blob/main/docs/rollback.md)를 따릅니다.
+GitOps 롤백은 `git revert`로 해당 릴리스의 이미지 Digest와 같은 릴리스에 포함된 설정 변경을 되돌리고 `release-state.yaml`의 `sourceCommit`을 되돌린 릴리스의 값으로 유지합니다. 다음 Release가 해당 소스 Commit 이후의 변경만 비교하므로 무관한 컴포넌트 릴리스에서 되돌린 이미지가 다시 배포되지 않습니다. 영구 해결은 v2 소스 변경을 되돌리는 PR로 반영합니다. 실행 절차는 [GitOps 롤백 문서](https://github.com/Ho-two-lim/release-guard-gitops/blob/main/docs/rollback.md)를 따릅니다.
 롤백으로 되돌아간 정상 컴포넌트를 다시 반영하려면 배포할 소스를 확인한 뒤 Release를 `rebuild_all: true`로 수동 실행합니다.
 
 ## 구축 범위와 현장 검증
 
 이 저장소에는 소스 CI, Release 드라이런, GHCR·GitOps 갱신 절차와 검증용 fixture가 있습니다. 실제 컴포넌트, GitOps 매니페스트, ROSA Pull 인증, Argo CD 등록과 최초 동기화는 별도 작업입니다. `main`은 기본 `scripts/validate.sh`로 자리표시자 Digest를 허용하고 `fixture: true`는 거부하므로, 이미지가 준비된 컴포넌트부터 부분 반영할 수 있습니다. `main`에서 Auto Sync를 켜기 전에 `scripts/validate.sh --strict`를 통과해야 합니다.
+
+GitOps 갱신 통합 테스트는 `validate.sh`를 스텁으로 두고 롤백 절차를 임시 Git 원격에서 재현합니다. 실제 GitOps 저장소와의 계약은 **UNVERIFIED**이며 Orchestrator가 수동으로 확인합니다.

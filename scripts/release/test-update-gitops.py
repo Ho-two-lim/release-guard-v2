@@ -196,6 +196,26 @@ class UpdateGitOpsTest(unittest.TestCase):
         self.release(b, base=self.a)
         self.assertEqual(self.head(), head)
 
+    def test_s4_diverged_execution_fails(self):
+        b = self.source_commit("frontend/app", "B")
+        self.release(b)
+        head = self.head()
+        self.git(self.source, "switch", "-c", "rewritten", self.a)
+        c = self.source_commit("backend/app", "independent history")
+        self.release(c, base=b, expected_error="조상 관계")
+        self.assertEqual(self.head(), head)
+        self.assertEqual(self.state(), b)
+
+    def test_s4_changed_baseline_requires_all_jobs(self):
+        b = self.source_commit("frontend/app", "B")
+        c = self.source_commit("backend/app", "C")
+        self.release(b)
+        head = self.head()
+        self.release(c, base=self.a, expected_error="Re-run all jobs")
+        self.assertEqual(self.head(), head)
+        self.release(c)
+        self.assertEqual(self.state(), c)
+
     def test_s5_same_release_has_no_new_commit(self):
         b = self.source_commit("frontend/app", "B")
         plan = self.plan(b)
