@@ -77,7 +77,7 @@ GitHub Actions 동시성 그룹은 실행 중인 작업 외에 대기 실행을 
 
 ## Fixture 검증
 
-`main`의 수동 실행에서 `fixture: true`를 선택하면 `scripts/release/fixtures/`의 컨텍스트를 사용합니다. GHCR 패키지는 `<image>-fixture`, 태그는 `fixture-sha-<12자리>`이며, 컨테이너를 임의 UID와 그룹 0으로 실행해 frontend의 `/`와 backend의 `/healthz`를 확인합니다. GitOps 상태에는 `fixture: true`가 기록됩니다. Fixture 갱신은 GitOps `main`에서 처음 분기하는 `release-fixture` 브랜치에 게시합니다. 이 브랜치의 Kustomize `newName`에도 전용 패키지를 지정하고 `scripts/validate.sh --strict --allow-fixture`로 검증합니다. Argo CD는 서비스 브랜치인 `main`을 추적합니다.
+`main`의 수동 실행에서 `fixture: true`를 선택하면 `scripts/release/fixtures/`의 컨텍스트를 사용합니다. GHCR 패키지는 `<image>-fixture`, 태그는 `fixture-sha-<12자리>`이며, 컨테이너를 임의 UID와 그룹 0으로 실행해 frontend의 `/`와 backend의 `/healthz`를 확인합니다. GitOps 상태에는 `fixture: true`가 기록됩니다. Fixture 갱신은 GitOps `main`에서 처음 분기하는 `release-fixture` 브랜치에 게시합니다. 이 브랜치의 Kustomize `newName`에도 전용 패키지를 지정하고 `scripts/validate.sh --strict --allow-fixture`로 검증합니다. 현재 ROSA `team4`의 Argo CD Application은 `release-fixture`를 추적합니다. 실제 이미지가 준비되기 전에는 `main`으로 전환하지 않으며, 전환은 Application의 `targetRevision`을 `main`으로 바꾸는 별도 작업입니다.
 
 ### 컴포넌트 확장
 
@@ -111,6 +111,6 @@ GitOps 롤백은 `git revert`로 해당 릴리스의 이미지 Digest와 같은 
 
 ## 구축 범위와 현장 검증
 
-이 저장소에는 소스 CI, Release 드라이런, GHCR·GitOps 갱신 절차와 검증용 fixture가 있습니다. 실제 컴포넌트, GitOps 매니페스트, ROSA Pull 인증, Argo CD 등록과 최초 동기화는 별도 작업입니다. `main`은 기본 `scripts/validate.sh`로 자리표시자 Digest를 허용하고 `fixture: true`는 거부하므로, 이미지가 준비된 컴포넌트부터 부분 반영할 수 있습니다. `main`에서 Auto Sync를 켜기 전에 `scripts/validate.sh --strict`를 통과해야 합니다.
+Fixture 이미지 기준으로 Release, GHCR, GitOps 갱신, ROSA `team4`의 Argo CD 수동 동기화까지 검증했으며, 실제 서비스 이미지 기준 배포는 아직 없습니다. 이 저장소에는 소스 CI, Release 드라이런, GHCR·GitOps 갱신 절차와 검증용 fixture가 있습니다. GitOps 매니페스트는 `release-guard-gitops`에 있고, ROSA의 GHCR Pull 인증과 Argo CD 등록은 `team4`에 완료했습니다. 실제 컴포넌트 이미지의 반영과 무중단 배포 재검증은 서비스 코드가 준비된 뒤의 작업입니다. `main`은 기본 `scripts/validate.sh`로 자리표시자 Digest를 허용하고 `fixture: true`는 거부하므로, 이미지가 준비된 컴포넌트부터 부분 반영할 수 있습니다. `main`에서 Auto Sync를 켜기 전에 `scripts/validate.sh --strict`를 통과해야 합니다.
 
 GitOps 갱신 통합 테스트는 `validate.sh`를 스텁으로 두고 롤백 절차를 임시 Git 원격에서 재현합니다. 실제 GitOps 저장소와의 계약은 **UNVERIFIED**이며 Orchestrator가 수동으로 확인합니다.
