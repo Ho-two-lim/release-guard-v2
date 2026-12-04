@@ -3,7 +3,7 @@
 # scripts/check.sh frontend가 호출합니다. 도구 버전은 scripts/lint/package-lock.json으로 고정하며,
 # 로컬과 CI 모두 `npm ci`로 같은 버전을 설치합니다.
 set -uo pipefail
-cd "$(git rev-parse --show-toplevel)"
+cd "$(git rev-parse --show-toplevel)" || exit 1
 rc=0
 LINT=scripts/lint
 BIN="$LINT/node_modules/.bin"
