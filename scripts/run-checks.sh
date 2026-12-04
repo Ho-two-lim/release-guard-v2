@@ -5,7 +5,7 @@
 # 환경 변수: BRANCH(이름 검사 시 필수), PR_TITLE(PR일 때), SKIP_NAMING=1(이름 검사 생략, 통합 CI),
 #            GITHUB_OUTPUT(CI일 때 statuses를 기록)
 set -uo pipefail
-cd "$(git rev-parse --show-toplevel)"
+cd "$(git rev-parse --show-toplevel)" || exit 1
 AREAS="${1:-}"
 statuses=()
 

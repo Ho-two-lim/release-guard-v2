@@ -1,0 +1,122 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      fixture:
+        description: Fixture 이미지로 Release 검증
+        default: false
+        type: boolean
+      rebuild_all:
+        description: 전체 이미지와 설정 재반영
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ inputs.fixture && 'fixture' || 'main' }}
+  cancel-in-progress: false
+
+env:
+  RELEASE_FIXTURE: ${{ inputs.fixture || false }}
+
+jobs:
+  detect:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      baseline: ${{ steps.plan.outputs.baseline }}
+      build: ${{ steps.plan.outputs.build }}
+      config: ${{ steps.plan.outputs.config }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        if: ${{ !inputs.fixture }}
+        with:
+          repository: Ho-two-lim/release-guard-gitops
+          ref: main
+          token: ${{ secrets.GITOPS_PUSH_TOKEN }}
+          path: gitops
+          persist-credentials: false
+      - id: plan
+        env:
+          REBUILD_ALL: ${{ inputs.rebuild_all || false }}
+        run: scripts/release/detect.sh "" "$GITHUB_SHA" --gitops gitops --github-output
+
+  build:
+    needs: detect
+    if: needs.detect.outputs.build != '[]'
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: true
+      matrix:
+        component: ${{ fromJSON(needs.detect.outputs.build) }}
+    uses: ./.github/workflows/release-build.yml
+    with:
+      component: ${{ toJSON(matrix.component) }}
+      publish: true
+      fixture: ${{ inputs.fixture || false }}
+
+  gitops-update:
+    needs: [detect, build]
+    permissions:
+      contents: read
+      actions: read
+    if: >-
+      ${{ !cancelled() && needs.detect.result == 'success' &&
+          (needs.build.result == 'success' ||
+           (needs.build.result == 'skipped' && needs.detect.outputs.build == '[]')) &&
+          (needs.detect.outputs.build != '[]' || needs.detect.outputs.config != '[]') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    concurrency:
+      group: gitops-update
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: Ho-two-lim/release-guard-gitops
+          ref: main
+          token: ${{ secrets.GITOPS_PUSH_TOKEN }}
+          path: gitops
+          fetch-depth: 0
+          persist-credentials: false
+      - if: needs.build.result == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD_PLAN: ${{ needs.detect.outputs.build }}
+        run: |
+          names="$(python3 -I -c 'import json, os; print(*(c["name"] for c in json.loads(os.environ["BUILD_PLAN"])), sep=chr(10))')"
+          while IFS= read -r component; do
+            artifact="release-digest-$component"
+            gh run download "$GITHUB_RUN_ID" --name "$artifact" \
+              --dir "$RUNNER_TEMP/release-digests/$artifact"
+          done <<< "$names"
+      - name: GitOps 검증 도구 준비
+        run: |
+          bash gitops/scripts/install-validation-tools.sh "$RUNNER_TEMP/gitops-bin"
+          "python$(cat .python-version)" -m venv "$RUNNER_TEMP/gitops-venv"
+          "$RUNNER_TEMP/gitops-venv/bin/python" -m pip install --no-deps -r gitops/scripts/requirements.txt
+          printf '%s\n' "$RUNNER_TEMP/gitops-bin" "$RUNNER_TEMP/gitops-venv/bin" >> "$GITHUB_PATH"
+      - name: GitOps 갱신 및 Push
+        env:
+          GITOPS_BRANCH: ${{ inputs.fixture && 'release-fixture' || 'main' }}
+          GITOPS_PUSH_TOKEN: ${{ secrets.GITOPS_PUSH_TOKEN }}
+          BASELINE: ${{ needs.detect.outputs.baseline }}
+          BUILD_PLAN: ${{ needs.detect.outputs.build }}
+          CONFIG_PLAN: ${{ needs.detect.outputs.config }}
+        run: scripts/release/update-gitops.sh gitops "$RUNNER_TEMP/release-digests"
