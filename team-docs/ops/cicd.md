@@ -71,8 +71,8 @@ python3 -I scripts/release/test-update-gitops.py
 
 GitOps 기준 SHA가 감지 이후에 바뀌면 실패한 Job만 다시 실행해도 같은 오류가 반복되므로 전체 Workflow를 다시 실행(Re-run all jobs)해야 합니다. Push 거절(`[rejected]`)은 GitOps의 기준 SHA가 그대로라면 갱신 Job만 다시 실행해도 복구됩니다.
 
-`rebuild_all` 수동 실행은 `release-rebuild` 그룹을 사용하며, fixture 모드에서는 `release-fixture` 그룹을 사용합니다. GitOps 갱신은 `gitops-update` 그룹에서 직렬화합니다.
-GitHub Actions 동시성 그룹은 실행 중인 작업 외에 대기 실행을 한 건 유지합니다. 새 실행이 대기하면 이전 대기 실행이 취소될 수 있습니다.
+`rebuild_all` 수동 실행은 main Push와 같은 `release-main` 그룹을 사용해 변경 감지부터 GitOps 갱신까지 직렬화합니다. fixture 모드는 `release-fixture` 그룹을 사용하고, GitOps 갱신은 `gitops-update` 그룹에서 직렬화합니다.
+GitHub Actions 동시성 그룹은 실행 중인 작업 외에 대기 실행을 한 건 유지합니다. 새 실행이 대기하면 이전 대기 실행이 취소될 수 있으므로, 대기 중인 `rebuild_all`이 이후 Push 실행에 취소되면 실행 목록에서 확인하고 같은 입력으로 다시 실행합니다.
 취소된 실행은 GitOps의 `sourceCommit`을 전진시키지 않으므로 다음 실행은 마지막으로 반영된 SHA부터 비교해 취소된 릴리스의 변경도 포함합니다.
 
 ## Fixture 검증
