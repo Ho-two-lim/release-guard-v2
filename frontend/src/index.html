@@ -6,7 +6,7 @@
   <title>ReleaseGuard</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
   <link rel="stylesheet" href="style.css">
-  <!-- mock.js: 주소에 ?mock=s2 처럼 붙였을 때만 사용하는 개발용 가짜 데이터 -->
+  <!-- mock.js: 주소에 ?mock=s2 처럼 붙였을 때만 Manager API 대신 가짜 응답을 쓰는 개발용 파일 -->
   <script src="mock.js" defer></script>
   <script src="app.js" defer></script>
 </head>
@@ -14,28 +14,23 @@
   <aside class="sidebar">
     <div class="brand">
       <span class="logo" aria-hidden="true">
-        <svg viewBox="0 0 24 24" width="18" height="18"><path fill="none" stroke="currentColor" stroke-width="2"
-          stroke-linecap="round" stroke-linejoin="round" d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6l8-3zM8.5 12l2.5 2.5 4.5-5"/></svg>
+        <svg viewBox="0 0 24 24" width="18" height="18"><path fill="none" stroke="currentColor" stroke-width="2.2"
+          stroke-linejoin="round" d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6l-7-3Z"/><path fill="none"
+          stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="m9 12 2 2 4-4"/></svg>
       </span>
       <div><strong>ReleaseGuard</strong><small>가용성 · 접근 정책 검증</small></div>
     </div>
     <nav>
-      <a class="nav" data-page="overview" href="#overview">
-        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8"
-          d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>
-        개요</a>
-      <a class="nav" data-page="paths" href="#paths">
-        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8"
-          stroke-linecap="round" d="M8 18h6a3 3 0 0 0 0-6h-4a3 3 0 0 1 0-6h6M6 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM18 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z"/></svg>
-        접근 경로</a>
-      <a class="nav" data-page="history" href="#history">
-        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8"
-          stroke-linecap="round" d="M12 8v4l3 2M20 12a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z"/></svg>
-        이력 · 상태</a>
+      <a class="nav" data-page="overview" href="#overview"><svg viewBox="0 0 24 24" width="18" height="18"><path fill="none" stroke="currentColor" stroke-width="1.8" d="M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z"/></svg>운영 현황</a>
+      <a class="nav" data-page="matrix" href="#matrix"><svg viewBox="0 0 24 24" width="18" height="18"><path fill="none" stroke="currentColor" stroke-width="1.8" d="M4 4h16v16H4zM4 9.3h16M4 14.6h16M9.3 4v16M14.6 4v16"/></svg>접근 검증</a>
+      <a class="nav" data-page="apps" href="#apps"><svg viewBox="0 0 24 24" width="18" height="18"><path fill="none" stroke="currentColor" stroke-width="1.8" d="M12 3 4 7v10l8 4 8-4V7l-8-4Zm0 0v18M4 7l8 4 8-4"/></svg>앱 관리</a>
+      <a class="nav" data-page="policy" href="#policy"><svg viewBox="0 0 24 24" width="18" height="18"><path fill="none" stroke="currentColor" stroke-width="1.8" d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6l-7-3Z"/></svg>정책 관리</a>
+      <a class="nav" data-page="scenario" href="#scenario"><svg viewBox="0 0 24 24" width="18" height="18"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M13 3 5 14h6l-1 7 8-11h-6l1-7Z"/></svg>시나리오</a>
+      <a class="nav" data-page="history" href="#history"><svg viewBox="0 0 24 24" width="18" height="18"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M3 12a9 9 0 1 0 3-6.7M3 4v4h4M12 7v5l3 2"/></svg>이력</a>
     </nav>
-    <div class="source" id="probe-summary">
-      <span class="live"></span>
-      <div><strong>Probe · Proxy</strong><small>PostgREST · 10초 갱신</small></div>
+    <div class="source">
+      <span class="live" id="liveDot"></span>
+      <div><strong id="modeLabel">실행 모드 확인 중</strong><small id="liveText">연결 대기</small></div>
     </div>
   </aside>
 
@@ -46,14 +41,210 @@
         <h1 id="title">ReleaseGuard</h1>
       </div>
       <div class="actions">
-        <span class="updated" id="updated"></span>
-        <button type="button" class="btn" id="refresh">
-          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2"
+        <span class="updated" id="stamp">연결 대기</span>
+        <button type="button" class="btn" id="refreshBtn">
+          <svg viewBox="0 0 24 24" width="16" height="16"><path fill="none" stroke="currentColor" stroke-width="2"
             d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg>새로 고침</button>
       </div>
     </header>
-    <div id="stale" class="alert warn" role="status" hidden></div>
-    <main id="app"><p class="loading">불러오는 중...</p></main>
+
+    <!-- 관리자 인증 모드에서만 표시. 실제 권한 검사는 Manager가 모든 요청마다 수행합니다. -->
+    <section class="card auth" id="authForm" hidden>
+      <div class="card-head"><div><h2>관리자 인증</h2><p id="modeDescription"></p></div></div>
+      <div class="form-row">
+        <input class="input" id="token" type="password" autocomplete="off" placeholder="관리자 토큰">
+        <button type="button" class="btn primary" id="connect">연결</button>
+        <button type="button" class="btn" id="disconnect">인증 해제</button>
+        <span class="status" id="connectionMsg"></span>
+      </div>
+    </section>
+
+    <div class="banner" id="banner" hidden></div>
+
+    <!-- 1. 운영 현황 -->
+    <section class="page" data-page="overview">
+      <div class="grid">
+        <div class="card span-3 kpi" style="--c:var(--pass)">
+          <div class="kpi-top"><span class="kpi-icon"><svg viewBox="0 0 24 24" width="18" height="18"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M20 6 9 17l-5-5"/></svg></span>PASS</div>
+          <div class="kpi-value" id="pass">—</div><div class="kpi-bar"><span id="passBar"></span></div>
+          <div class="kpi-sub" id="passSub">기대 정책과 관측 결과 일치</div>
+        </div>
+        <div class="card span-3 kpi" style="--c:var(--fail)">
+          <div class="kpi-top"><span class="kpi-icon"><svg viewBox="0 0 24 24" width="18" height="18"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M18 6 6 18M6 6l12 12"/></svg></span>FAIL</div>
+          <div class="kpi-value" id="fail">—</div><div class="kpi-bar"><span id="failBar"></span></div>
+          <div class="kpi-sub" id="failSub">접근 이상 · 비인가 접근 가능</div>
+        </div>
+        <div class="card span-3 kpi" style="--c:var(--unknown)">
+          <div class="kpi-top"><span class="kpi-icon"><svg viewBox="0 0 24 24" width="18" height="18"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg></span>UNKNOWN</div>
+          <div class="kpi-value" id="unknown">—</div><div class="kpi-bar"><span id="unknownBar"></span></div>
+          <div class="kpi-sub">근거 부족 · 재검사 중 · 오래된 결과</div>
+        </div>
+        <div class="card span-3 kpi" style="--c:var(--accent)">
+          <div class="kpi-top"><span class="kpi-icon"><svg viewBox="0 0 24 24" width="18" height="18"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg></span>진행 중 사건</div>
+          <div class="kpi-value" id="open">—</div>
+          <div class="kpi-sub">2회 연속 정상 판정 시 복구</div>
+        </div>
+
+        <section class="card span-4">
+          <div class="card-head"><div><h2>판정 분포</h2><p>앱 × 대상 경로 전체</p></div></div>
+          <div id="donut" class="donut"></div>
+        </section>
+        <section class="card span-8">
+          <div class="card-head"><div><h2>업무 서비스 가용성</h2><p>기준(reference) Probe의 연결 결과</p></div></div>
+          <div class="svc-grid" id="services"></div>
+        </section>
+
+        <section class="card span-6">
+          <div class="card-head"><div><h2>진행 중 사건</h2><p>OPEN 상태 최근 항목</p></div><a class="link" href="#history">전체 이력 →</a></div>
+          <div id="openList" class="list"></div>
+        </section>
+        <section class="card span-6">
+          <div class="card-head"><div><h2>관리 앱</h2><p>Pod · Probe 수집 상태</p></div><a class="link" href="#apps">앱 관리 →</a></div>
+          <div id="appList" class="list"></div>
+        </section>
+      </div>
+    </section>
+
+    <!-- 2. 접근 검증 -->
+    <section class="page" data-page="matrix" hidden>
+      <div class="grid">
+        <div class="notice span-12"><svg viewBox="0 0 24 24" width="16" height="16"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M12 16v-4m0-4h.01M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0Z"/></svg>
+          <span>ALLOW / DENY는 <b>기대 정책</b>, PASS / FAIL은 <b>기대와 실제 관측의 일치 여부</b>입니다. DENY · PASS가 특정 정책의 인과관계를 증명하지는 않습니다. 셀을 누르면 DNS · TCP · HTTP 근거를 볼 수 있습니다.</span></div>
+        <section class="card span-12">
+          <div class="card-head"><div><h2>접근 매트릭스</h2><p id="matrixCaption">앱(행) → 업무 서비스(열)</p></div>
+            <div class="chips">
+              <span class="chip"><i style="--c:var(--pass)"></i>PASS</span>
+              <span class="chip"><i style="--c:var(--fail)"></i>FAIL</span>
+              <span class="chip"><i style="--c:var(--unknown)"></i>UNKNOWN</span>
+            </div></div>
+          <div class="table-wrap"><table class="matrix" id="matrixTable"></table></div>
+        </section>
+        <section class="card span-12">
+          <div class="card-head"><div><h2>Probe 상태</h2><p>앱 Pod 안의 Probe 응답과 Control 기준 경로</p></div></div>
+          <div class="table-wrap"><table id="probes"></table></div>
+        </section>
+      </div>
+    </section>
+
+    <!-- 3. 앱 관리 -->
+    <section class="page" data-page="apps" hidden>
+      <div class="grid">
+        <section class="card span-12">
+          <div class="card-head"><div><h2>새 앱 배포</h2><p>승인된 이미지와 권한 프로파일을 고르면 앱과 Probe Sidecar가 함께 배포됩니다. (최대 12개, reference 포함)</p></div></div>
+          <div class="form-grid">
+            <label class="field"><span>앱 이름</span><input class="input" id="app" placeholder="app-name" value="debug-service" maxlength="30"></label>
+            <label class="field"><span>이미지</span><select class="input" id="image"><option value="demo-python">Python demo HTTP</option><option value="nginx">Nginx (비특권 이미지)</option></select></label>
+            <label class="field"><span>권한 프로파일</span><select class="input" id="profile"></select></label>
+            <div class="field end"><button type="button" class="btn primary action" id="deploy">실제 배포</button></div>
+          </div>
+          <p class="hint" id="profileHint"></p>
+          <span class="status" id="appsMsg"></span>
+        </section>
+        <section class="card span-12">
+          <div class="card-head"><div><h2>배포된 앱</h2><p>권한 변경은 새 Pod rollout을 일으킵니다. reference는 기준 앱이라 변경할 수 없습니다.</p></div></div>
+          <div class="table-wrap"><table id="apps"></table></div>
+        </section>
+      </div>
+    </section>
+
+    <!-- 4. 정책 관리 -->
+    <section class="page" data-page="policy" hidden>
+      <div class="grid">
+        <section class="card span-7">
+          <div class="card-head"><div><h2>기대 정책 변경</h2><p>정식 적용은 DB의 기대 정책과 OpenShift Egress를 함께 바꿉니다.</p></div>
+            <select class="input slim" id="editProfile"></select></div>
+          <div class="toggles" id="checks"></div>
+          <div class="form-row">
+            <button type="button" class="btn primary action" id="save">정식 정책 적용</button>
+            <button type="button" class="btn action" id="repair">기대 정책으로 복구</button>
+            <button type="button" class="btn" id="reloadPolicy">최신 정책 불러오기</button>
+            <span class="hint" id="draftInfo"></span>
+          </div>
+          <span class="status" id="policyMsg"></span>
+        </section>
+        <section class="card span-5">
+          <div class="card-head"><div><h2>선언된 NetworkPolicy</h2><p>선언 상태이며, 실제 통신 결과는 접근 검증 화면에서 확인합니다.</p></div></div>
+          <div id="actual" class="declared"></div>
+          <button type="button" class="btn" id="spec">NetworkPolicy 원본 보기</button>
+        </section>
+        <section class="card span-12">
+          <div class="card-head"><div><h2>프로파일별 기대 · 선언 비교</h2><p>monitoring 프로파일은 기준 경로라 변경할 수 없습니다.</p></div></div>
+          <div class="table-wrap"><table id="policies"></table></div>
+        </section>
+      </div>
+    </section>
+
+    <!-- 5. 시나리오 -->
+    <section class="page" data-page="scenario" hidden>
+      <div class="grid">
+        <section class="card span-4 scenario" style="--c:var(--fail)">
+          <div class="card-head"><div><h2>정책 오류 주입</h2><p>기대 정책은 그대로 두고 선택한 프로파일의 Egress만 바꿉니다. 한 번에 한 경로만 주입합니다.</p></div></div>
+          <label class="field"><span>프로파일</span><select class="input" id="faultProfile"></select></label>
+          <label class="field"><span>대상 서비스</span><select class="input" id="faultTarget"></select></label>
+          <label class="field"><span>방식</span><select class="input" id="how"><option value="open">금지 경로 열기</option><option value="block">허용 경로 막기</option></select></label>
+          <div class="form-row"><button type="button" class="btn danger action" id="fault">오류 주입</button><button type="button" class="btn action" id="faultRepair">복구</button></div>
+          <span class="status" id="faultMsg"></span>
+        </section>
+        <section class="card span-4 scenario" style="--c:var(--unknown)">
+          <div class="card-head"><div><h2>업무 서비스 장애</h2><p>대상 서비스를 멈추거나 HTTP 오류 응답을 내게 합니다. HTTP 오류는 HTTP 서비스에만 적용됩니다.</p></div></div>
+          <label class="field"><span>대상 서비스</span><select class="input" id="serviceTarget"></select></label>
+          <label class="field"><span>동작</span><select class="input" id="serviceMode"><option value="target-down">서비스 중단 (replicas=0)</option><option value="target-up">서비스 복구 (replicas=1)</option><option value="http-500">HTTP 500 반환</option><option value="http-403">HTTP 403 반환</option><option value="http-normal">HTTP 200 복구</option></select></label>
+          <div class="form-row"><button type="button" class="btn action" id="serviceRun">실행</button></div>
+          <span class="status" id="serviceMsg"></span>
+        </section>
+        <section class="card span-4 scenario" style="--c:var(--accent)">
+          <div class="card-head"><div><h2>앱 · Probe 수집 중단</h2><p>앱 Pod를 멈추면 해당 앱의 경로가 UNKNOWN이 되고 PROBE_DOWN 사건이 열립니다.</p></div></div>
+          <label class="field"><span>앱</span><select class="input" id="probeApp"></select></label>
+          <label class="field"><span>동작</span><select class="input" id="probeMode"><option value="app-down">앱 Pod 중단</option><option value="app-up">앱 Pod 복구</option></select></label>
+          <div class="form-row"><button type="button" class="btn action" id="probeRun">실행</button></div>
+          <span class="status" id="probeMsg"></span>
+        </section>
+        <section class="card span-12">
+          <div class="card-head"><div><h2>복구 방법</h2><p>시나리오마다 기본 상태로 되돌린 뒤 다음 시나리오를 실행합니다.</p></div></div>
+          <div class="recover">
+            <div><b>정책 오류</b><span>해당 프로파일 선택 → <em>복구</em></span></div>
+            <div><b>서비스 중단</b><span><em>서비스 복구 (replicas=1)</em></span></div>
+            <div><b>HTTP 오류</b><span><em>HTTP 200 복구</em></span></div>
+            <div><b>앱 중단</b><span><em>앱 Pod 복구</em></span></div>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <!-- 6. 이력 -->
+    <section class="page" data-page="history" hidden>
+      <div class="grid">
+        <section class="card span-12">
+          <div class="card-head"><div><h2>위반 · 장애 및 복구 이력</h2><p>2회 연속 정상 판정이면 RECOVERED, 기대 정책 변경이나 앱 삭제로 끝난 사건은 CLOSED입니다.</p></div>
+            <div class="segment" id="incidentFilter">
+              <button type="button" data-v="ALL" class="on">전체</button><button type="button" data-v="OPEN">OPEN</button><button type="button" data-v="RECOVERED">RECOVERED</button><button type="button" data-v="CLOSED">CLOSED</button>
+            </div></div>
+          <div class="table-wrap short"><table id="incidents"></table></div>
+        </section>
+        <section class="card span-12">
+          <div class="card-head"><div><h2>서비스 통계</h2><p>최근 24시간 · 가용률 = UP ÷ (UP + DOWN), UNKNOWN 별도 · 운영 SLA가 아닙니다.</p></div>
+            <button type="button" class="btn" id="statsRefresh">통계 조회</button></div>
+          <span class="status top" id="statsMsg"></span>
+          <div class="table-wrap"><table id="stats"><tr><td class="empty">통계 조회를 누르면 불러옵니다.</td></tr></table></div>
+        </section>
+        <section class="card span-12">
+          <div class="card-head"><div><h2>관리 요청 감사 이력</h2><p>배포 · 삭제 · 권한 · 정책 · 오류 주입 · 시나리오 요청</p></div></div>
+          <div class="table-wrap short"><table id="audit"></table></div>
+        </section>
+      </div>
+    </section>
   </div>
+
+  <dialog id="detail">
+    <div class="dialog-head"><h2 id="detailTitle"></h2><button type="button" class="icon-btn" id="detailClose" aria-label="닫기">✕</button></div>
+    <div id="detailSummary"></div>
+    <details><summary>원본 JSON</summary><pre id="detailBody"></pre></details>
+  </dialog>
+  <dialog id="confirmBox">
+    <div class="dialog-head"><h2 id="confirmTitle">확인</h2></div>
+    <p id="confirmText"></p>
+    <div class="form-row right"><button type="button" class="btn" id="confirmNo">취소</button><button type="button" class="btn primary" id="confirmYes">확인</button></div>
+  </dialog>
+  <div class="toast" id="toast" hidden></div>
 </body>
 </html>
