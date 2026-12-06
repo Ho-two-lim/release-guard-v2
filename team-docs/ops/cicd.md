@@ -18,7 +18,7 @@
 
 | 영역 | 해당 경로 | 검사 |
 |---|---|---|
-| `backend` | `backend/` | Ruff 린트·서식 검사, pytest |
+| `backend` | `backend/` | Ruff 린트·서식 검사, `compileall` 문법 검사, `unittest` 단위 테스트, Node 테스트(`tests/test_ui.js`, `tests/test_access_ui.js`) |
 | `frontend` | `frontend/` | HTMLHint, Stylelint, ESLint, 프로젝트 정책, Node 단위 테스트 |
 | `database` | `database/` | SQLFluff PostgreSQL 방언 |
 | `monitoring` | `monitoring/` | yamllint |

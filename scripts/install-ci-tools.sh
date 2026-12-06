@@ -55,7 +55,6 @@ for area in "$@"; do
         install_binary ruff \
           https://github.com/astral-sh/ruff/releases/download/0.11.6/ruff-x86_64-unknown-linux-gnu.tar.gz \
           ccfaf04f1f912c77ff12890717a4390166ea955e51d504a6f68c2fd2bc70c39e ruff-x86_64-unknown-linux-gnu/ruff
-        pip_install pytest==8.3.5 iniconfig==2.1.0 packaging==24.2 pluggy==1.5.0
       fi
       ;;
     database)
