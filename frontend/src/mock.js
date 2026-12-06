@@ -1,5 +1,5 @@
 // 개발용 Mock: 주소에 ?mock=<시나리오>를 붙였을 때만 Manager API(/api/) 대신 가짜 응답을 돌려줍니다.
-// 운영 nginx는 이 파일을 빈 응답으로 내보내므로(frontend/nginx/api.conf) 실제 배포에서는 동작하지 않습니다.
+// 운영 nginx는 이 파일을 빈 응답으로 내보내므로(frontend/nginx/default.conf.template) 실제 배포에서는 동작하지 않습니다.
 //   ?mock=0      정상 운영(앱 6개, 36개 경로 PASS)
 //   ?mock=s2     development 프로파일의 customer-db 금지 경로 열림(debug-service 포함 40 PASS / 2 FAIL)
 //   ?mock=s9     customer-api 서비스 중단(DOWN, 해당 경로 UNKNOWN)
