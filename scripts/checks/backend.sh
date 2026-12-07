@@ -14,10 +14,13 @@ else
   echo "UNVERIFIED: ruff 도구 없음"
   missing=3
 fi
-if python3 -I -c 'import pytest' 2>/dev/null; then
-  python3 -m pytest backend || rc=1
+(cd backend && python3 -m compileall -q src tests generate.py) || rc=1
+(cd backend && python3 -m unittest discover -s tests -v) || rc=1
+if command -v node >/dev/null; then
+  (cd backend && node tests/test_ui.js) || rc=1
+  (cd backend && node tests/test_access_ui.js) || rc=1
 else
-  echo "UNVERIFIED: pytest 도구 없음"
+  echo "UNVERIFIED: node 도구 없음"
   missing=3
 fi
 if (( rc != 0 )); then

@@ -1,0 +1,30 @@
+#!/bin/sh
+# shellcheck shell=sh
+# nginx 이미지 시작 스크립트가 템플릿 치환(20-envsubst-on-templates.sh) 전에 source합니다.
+# /api/ 전달 대상(RG_API_UPSTREAM)과 DNS resolver(RG_RESOLVER)를 정합니다.
+#   RG_API_SERVICE  전달할 Service 이름. 기본값은 GitOps의 Backend Service(release-guard-backend)입니다.
+#   RG_API_PORT     전달할 포트. 기본값 8080
+#   RG_API_UPSTREAM host:port를 직접 지정하면 위 두 값보다 우선합니다.
+# nginx resolver는 resolv.conf의 search 도메인을 쓰지 않으므로 짧은 Service 이름에
+# 첫 번째 search 도메인(<namespace>.svc.cluster.local)을 붙여 완전한 이름으로 만듭니다.
+
+if [ -z "${RG_API_UPSTREAM:-}" ]; then
+    rg_service="${RG_API_SERVICE:-release-guard-backend}"
+    rg_domain="$(awk '$1 == "search" { print $2; exit }' /etc/resolv.conf)"
+    case "$rg_service" in
+        *.*) ;;
+        *) [ -n "$rg_domain" ] && rg_service="$rg_service.$rg_domain" ;;
+    esac
+    RG_API_UPSTREAM="$rg_service:${RG_API_PORT:-8080}"
+fi
+
+if [ -z "${RG_RESOLVER:-}" ]; then
+    RG_RESOLVER="$(awk '$1 == "nameserver" { if ($2 ~ /:/) printf "[%s] ", $2; else printf "%s ", $2 }' /etc/resolv.conf)"
+fi
+if [ -z "$RG_RESOLVER" ]; then
+    echo "18-release-guard-api.envsh: /etc/resolv.conf에 nameserver가 없습니다." >&2
+    exit 1
+fi
+
+export RG_API_UPSTREAM RG_RESOLVER
+echo "18-release-guard-api.envsh: /api/ -> $RG_API_UPSTREAM (resolver: $RG_RESOLVER)"

@@ -1,0 +1,39 @@
+# ReleaseGuard Frontend nginx 설정 템플릿입니다.
+# 컨테이너가 시작할 때 nginx 이미지의 envsubst가 ${RG_RESOLVER}, ${RG_API_UPSTREAM}을 채워
+# /etc/nginx/conf.d/default.conf로 만듭니다. 두 값은 18-release-guard-api.envsh가 정합니다.
+server {
+    listen 8080;
+    server_name _;
+    root /usr/share/nginx/html;
+    index index.html;
+
+    # /api/ 대상 이름을 요청할 때마다 찾습니다. 대상 Service가 아직 없어도 nginx는 시작하고,
+    # 그동안 /api/ 요청만 502로 응답합니다.
+    resolver ${RG_RESOLVER} valid=10s ipv6=off;
+    resolver_timeout 5s;
+
+    # 브라우저의 /api/ 요청을 같은 주소로 받아 Backend에 전달합니다(CORS 설정이 필요 없음).
+    # proxy_pass에 변수를 쓰면 원래 요청 경로(/api/...)를 그대로 전달합니다.
+    location /api/ {
+        set $release_guard_api ${RG_API_UPSTREAM};
+        proxy_pass http://$release_guard_api;
+        proxy_set_header Host $host;
+        # 관리 요청은 Kubernetes 처리까지 최대 90초를 기다립니다.
+        proxy_read_timeout 100s;
+        proxy_send_timeout 100s;
+    }
+
+    # 배포 후 화면 변경이 바로 보이도록 화면 파일을 캐시하지 않습니다.
+    location = /index.html {
+        add_header Cache-Control "no-store";
+    }
+
+    # 운영 배포에서는 개발용 가짜 데이터 파일을 내보내지 않습니다.
+    location = /mock.js {
+        return 204;
+    }
+
+    location / {
+        try_files $uri $uri/ =404;
+    }
+}
