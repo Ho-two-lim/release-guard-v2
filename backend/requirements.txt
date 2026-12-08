@@ -1,0 +1,3 @@
+# Python 3.12 runtime (UBI9 python-312).
+# No third-party Python packages: standard library only.
+# No pip install is required for runtime or unittest.
