@@ -62,7 +62,8 @@ for area in "$@"; do
         pip_install sqlfluff==3.3.1 chardet==5.2.0 click==8.1.8 colorama==0.4.6 \
           diff-cover==9.2.4 jinja2==3.1.6 markupsafe==3.0.2 pathspec==0.12.1 \
           pyyaml==6.0.2 regex==2024.11.6 tblib==3.0.0 tqdm==4.67.1 \
-          platformdirs==4.3.7 pygments==2.19.1 pluggy==1.5.0
+          platformdirs==4.3.7 pygments==2.19.1 pluggy==1.5.0 \
+          pytest==8.3.5 iniconfig==2.1.0 packaging==25.0
       fi
       ;;
     monitoring)
