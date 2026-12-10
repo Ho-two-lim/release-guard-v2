@@ -1,4 +1,4 @@
-FROM registry.access.redhat.com/ubi9/python-312:latest
+FROM registry.access.redhat.com/ubi9/python-312:1@sha256:6a56afa30bbafbda620f5c72de6b74272fd55efe7a2790432f6f33c1bf214485
 WORKDIR /opt/rg
 # Repository source lives in src/; runtime layout is intentionally unchanged.
 # Explicit file list excludes tests, local scripts, SQL, and credentials.
