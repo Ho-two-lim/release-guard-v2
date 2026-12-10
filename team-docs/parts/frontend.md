@@ -39,6 +39,7 @@ ReleaseGuard 대시보드입니다. Backend Manager의 `/api/`를 4초마다 조
 | `frontend/src/index.html` | 사이드바와 6개 화면의 틀, 확인 창 |
 | `frontend/src/app.js` | 접근 모드 확인, 상태 조회와 렌더링, 관리 요청, 신선도와 정책 초안 처리 |
 | `frontend/src/style.css` | 다크 테마 스타일 |
+| `frontend/src/fonts/` | Pretendard 글꼴 4종(Regular, Medium, SemiBold, Bold, 한글 2,780자 subset)과 라이선스(SIL OFL 1.1) |
 | `frontend/src/mock.js` | 개발용 Mock. 주소에 `?mock=`을 붙였을 때만 Manager API 대신 가짜 응답을 돌려줍니다. |
 | `frontend/nginx/default.conf.template` | nginx server 설정 템플릿. 8080에서 화면을 제공하고 `/api/`를 Backend로 전달하며, 운영에서는 `mock.js`를 내보내지 않습니다. |
 | `frontend/nginx/18-release-guard-api.envsh` | 컨테이너 시작 시 `/api/` 전달 대상과 DNS resolver를 정해 템플릿에 넣는 스크립트 |
@@ -46,7 +47,7 @@ ReleaseGuard 대시보드입니다. Backend Manager의 `/api/`를 4초마다 조
 | `frontend/scripts/release/smoke.sh` | Release 빌드 후 이미지 스모크 검사(`/` 200, `/mock.js` 204, Backend 없이 기동) |
 | `frontend/tests/app.test.js` | `app.js` 상태 처리 단위 테스트 |
 
-HTML, CSS, JavaScript만 사용하며 프레임워크와 빌드 단계가 없습니다. 웹 루트는 `frontend/src`입니다.
+HTML, CSS, JavaScript만 사용하며 프레임워크와 빌드 단계가 없습니다. 웹 루트는 `frontend/src`입니다. 글꼴을 포함한 모든 화면 파일을 이미지 안에서 제공하므로 화면을 여는 브라우저에 인터넷 연결이 없어도 같은 모양으로 표시됩니다.
 
 ### 배포 조건과 /api/ 전달
 
@@ -124,7 +125,6 @@ docker run --rm --user 10001:0 -p 8080:8080 -e RG_API_UPSTREAM=host.docker.inter
 - 화면은 Mock과 로컬 가짜 Manager 서버로만 확인했습니다. 실제 Manager와 ROSA 환경 연동은 Backend 통합 후 확인합니다.
 - API 계약은 Backend V2.1.1 인수인계 패키지 기준이며 팀 공통 명세로 확정되지 않았습니다. 계획서의 출발지 4곳(Internal, Tenant, Edge-Direct, Edge-Office) 기준 화면은 이 계약에 없어 이번 화면에서 제외했습니다.
 - Manager 기본 모드(`RG_AUTH_MODE=demo`)는 관리 API에 인증이 없습니다. GitOps는 Frontend에 공개 Route를 만들고 `/api/`가 같은 Route로 전달되므로, 실제 배포 전에 Backend를 admin 모드로 배포하거나 접근을 제한해야 합니다.
-- 글꼴(Pretendard)을 외부 CDN에서 불러오므로 정책 검사가 주의로 표시합니다. 클러스터에서 외부 접속이 막히면 시스템 글꼴로 표시됩니다.
 - 이미지 빌드와 스모크 검사는 이 작업 환경에 Docker가 없어 실행하지 못했습니다. nginx 설정은 같은 템플릿과 시작 스크립트로 만든 설정을 로컬 nginx에서 검사해 기동, `/`, `/mock.js`, `/api/` 전달과 502 응답을 확인했습니다. 이미지 빌드는 `main` 대상 PR의 Release 검사에서 처음 실행됩니다.
 - Backend Service 이름과 API 계약은 GitOps의 `release-guard-backend` 기준이며, Backend V2.1.1의 실제 배포 방식은 Backend 통합 후 확정합니다.
 

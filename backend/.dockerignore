@@ -1,0 +1,13 @@
+# Allow only runtime sources and the Dockerfile into the build context.
+*
+!Dockerfile
+!src/
+src/*
+!src/rg.py
+!src/model.py
+!src/cluster.py
+!src/probe.py
+!src/store.py
+!src/worker.py
+!src/manager.py
+!src/index.html
