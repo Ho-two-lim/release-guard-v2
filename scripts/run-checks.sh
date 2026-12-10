@@ -2,7 +2,7 @@
 # 이름 규칙과 변경 영역별 검사를 실행하고 결과를 한 줄로 모읍니다. 검사 결과가 FAIL이어도 종료 코드는 0이며,
 # 판정은 scripts/ci-gate.py가 합니다.
 # 사용: scripts/run-checks.sh "<영역 목록>"
-# 환경 변수: BRANCH(이름 검사 시 필수), PR_TITLE(PR일 때), SKIP_NAMING=1(이름 검사 생략, 통합 CI),
+# 환경 변수: BRANCH(이름 검사 시 필수), PR_TITLE과 BASE_REF(PR일 때), SKIP_NAMING=1(이름 검사 생략, 통합 CI),
 #            GITHUB_OUTPUT(CI일 때 statuses를 기록)
 set -uo pipefail
 cd "$(git rev-parse --show-toplevel)" || exit 1
@@ -11,7 +11,7 @@ statuses=()
 
 if [ "${SKIP_NAMING:-0}" != 1 ]; then
   echo "::group::naming"
-  if python3 -I scripts/check-naming.py --branch "${BRANCH:?BRANCH가 필요합니다}" --title "${PR_TITLE:-}"; then
+  if python3 -I scripts/check-naming.py --branch "${BRANCH:?BRANCH가 필요합니다}" --title "${PR_TITLE:-}" --base "${BASE_REF:-}"; then
     statuses+=("naming=PASS")
   else
     statuses+=("naming=FAIL")

@@ -1,4 +1,31 @@
 /* ReleaseGuard 대시보드 — 기존 Cloud Map 다크 테마를 그대로 이어받아 확장했습니다. */
+
+/* Pretendard 글꼴(SIL OFL 1.1, fonts/LICENSE.txt)을 이미지 안에서 제공합니다.
+   외부 CDN을 쓰지 않으므로 인터넷이 막힌 곳에서도 같은 글꼴로 표시됩니다. */
+@font-face {
+  font-family: "Pretendard";
+  font-weight: 400;
+  font-display: swap;
+  src: local("Pretendard Regular"), url("fonts/Pretendard-Regular.subset.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Pretendard";
+  font-weight: 500;
+  font-display: swap;
+  src: local("Pretendard Medium"), url("fonts/Pretendard-Medium.subset.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Pretendard";
+  font-weight: 600;
+  font-display: swap;
+  src: local("Pretendard SemiBold"), url("fonts/Pretendard-SemiBold.subset.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Pretendard";
+  font-weight: 700;
+  font-display: swap;
+  src: local("Pretendard Bold"), url("fonts/Pretendard-Bold.subset.woff2") format("woff2");
+}
 :root {
   --bg: #0a0c10;
   --surface: #11141a;

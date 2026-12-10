@@ -7,6 +7,7 @@ on:
       - main
       - develop
   pull_request:
+    types: [opened, synchronize, reopened, edited]
     branches:
       - develop
       - main
@@ -63,6 +64,7 @@ jobs:
           SKIP_NAMING: ${{ github.base_ref == 'main' && '1' || '0' }}
           BRANCH: ${{ github.head_ref || github.ref_name }}
           PR_TITLE: ${{ github.event.pull_request.title }}
+          BASE_REF: ${{ github.base_ref }}
         run: scripts/run-checks.sh "$AREAS"
 
   ci-gate:
