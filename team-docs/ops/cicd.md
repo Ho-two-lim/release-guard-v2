@@ -10,7 +10,9 @@
 | `main` 대상 PR | 변경 영역 검사와 Release 드라이런 |
 | `main` Push | 변경 이미지 빌드, GHCR 게시, Digest 검증, GitOps 갱신 |
 
-`ci.yml`의 `meta` Job은 작업 브랜치에서 `origin/develop`, PR에서 대상 브랜치와 비교합니다. `checks` Job은 `scripts/run-checks.sh`를 호출하고 `ci-gate`가 결과를 판정합니다. 이름 검사 규칙은 [git.md](git.md)를 따르며, 통합 CI와 `main` 승격 PR에서는 이름 검사를 생략합니다.
+`ci.yml`의 `meta` Job은 작업 브랜치에서 `origin/develop`, PR에서 대상 브랜치와 비교합니다. `checks` Job은 `scripts/run-checks.sh`를 호출하고 `ci-gate`가 결과를 판정합니다. 이름 검사 규칙은 [git.md](git.md)를 따르며, 통합 CI와 `main` 대상 PR에서는 이름 검사를 생략합니다. head가 `main`이고 대상이 `develop`인 역반영 PR은 브랜치 이름 검사만 생략하고 제목은 검사합니다(`scripts/check-naming.py --base`).
+
+`pull_request`는 `opened`, `synchronize`, `reopened`, `edited`에서 실행됩니다. PR 제목이나 본문을 고치면 CI가 새 내용으로 다시 실행되며, 동시성 그룹이 앞선 실행을 취소합니다. 실행 중인 워크플로와 검사 스크립트는 PR과 대상 브랜치를 합친 병합 트리 기준이므로, 이들을 바꾼 PR의 효과는 그 PR 병합 뒤에 새로 실행되는 PR부터 적용됩니다. 병합 직후 곧바로 PR을 다시 열면 병합 트리가 갱신되기 전 기준으로 실행될 수 있습니다.
 
 `release-check.yml`은 모든 main 대상 PR의 병합 트리에서 실제 컴포넌트 빌드를 검사합니다. `scripts/release/**` 또는 `.github/workflows/release*.yml`이 바뀐 PR에서는 fixture 빌드도 검사합니다. PR은 비공개 GitOps 기준에 접근할 수 없으므로 첫 릴리스와 같은 전체 검사 경로를 사용합니다. 빌드 결과는 러너에 로드하고 `push: false`를 사용합니다.
 
@@ -77,7 +79,7 @@ GitHub Actions 동시성 그룹은 실행 중인 작업 외에 대기 실행을 
 
 ## Fixture 검증
 
-`main`의 수동 실행에서 `fixture: true`를 선택하면 `scripts/release/fixtures/`의 컨텍스트를 사용합니다. GHCR 패키지는 `<image>-fixture`, 태그는 `fixture-sha-<12자리>`이며, 컨테이너를 임의 UID와 그룹 0으로 실행해 frontend의 `/`와 backend의 `/healthz`를 확인합니다. GitOps 상태에는 `fixture: true`가 기록됩니다. Fixture 갱신은 GitOps `main`에서 처음 분기하는 `release-fixture` 브랜치에 게시합니다. 이 브랜치의 Kustomize `newName`에도 전용 패키지를 지정하고 `scripts/validate.sh --strict --allow-fixture`로 검증합니다. 현재 ROSA `team4`의 Argo CD Application은 `release-fixture`를 추적합니다. 실제 이미지가 준비되기 전에는 `main`으로 전환하지 않으며, 전환은 Application의 `targetRevision`을 `main`으로 바꾸는 별도 작업입니다.
+`main`의 수동 실행에서 `fixture: true`를 선택하면 `scripts/release/fixtures/`의 컨텍스트를 사용합니다. GHCR 패키지는 `<image>-fixture`, 태그는 `fixture-sha-<12자리>`이며, 컨테이너를 임의 UID와 그룹 0으로 실행해 frontend의 `/`와 backend의 `/healthz`를 확인합니다. GitOps 상태에는 `fixture: true`가 기록됩니다. Fixture 갱신은 GitOps `main`에서 처음 분기하는 `release-fixture` 브랜치에 게시합니다. 이 브랜치의 Kustomize `newName`에도 전용 패키지를 지정하고 `scripts/validate.sh --strict --allow-fixture`로 검증합니다. ROSA `team4`의 Argo CD Application은 현재 `main`을 추적하며(2026-12-08 조회) 수동 Sync로 운영합니다. `main`에는 Backend 자리표시자 Digest가 남아 있어 `--strict`를 통과하지 못하고 Backend Deployment가 OutOfSync입니다. Backend는 `Recreate` 전략이므로 이 상태에서 Application 전체를 Sync하지 않고 이미지가 준비된 컴포넌트만 선택 Sync하며, 모든 컴포넌트의 실제 Digest가 준비된 뒤 Auto Sync를 검토합니다.
 
 ### 컴포넌트 확장
 
@@ -111,6 +113,6 @@ GitOps 롤백은 `git revert`로 해당 릴리스의 이미지 Digest와 같은 
 
 ## 구축 범위와 현장 검증
 
-Fixture 이미지 기준으로 Release, GHCR, GitOps 갱신, ROSA `team4`의 Argo CD 수동 동기화까지 검증했으며, 실제 서비스 이미지 기준 배포는 아직 없습니다. 이 저장소에는 소스 CI, Release 드라이런, GHCR·GitOps 갱신 절차와 검증용 fixture가 있습니다. GitOps 매니페스트는 `release-guard-gitops`에 있고, ROSA의 GHCR Pull 인증과 Argo CD 등록은 `team4`에 완료했습니다. 실제 컴포넌트 이미지의 반영과 무중단 배포 재검증은 서비스 코드가 준비된 뒤의 작업입니다. `main`은 기본 `scripts/validate.sh`로 자리표시자 Digest를 허용하고 `fixture: true`는 거부하므로, 이미지가 준비된 컴포넌트부터 부분 반영할 수 있습니다. `main`에서 Auto Sync를 켜기 전에 `scripts/validate.sh --strict`를 통과해야 합니다.
+Fixture 이미지 기준으로 Release, GHCR, GitOps 갱신, ROSA `team4`의 Argo CD 수동 동기화까지 검증했습니다. 실제 서비스 이미지는 2026-12-07 `main` Release(실행 `47721495145`)에서 Frontend만 GHCR에 게시하고 GitOps `main`에 Digest를 반영했습니다. 이 Push로 Release의 GitOps `main` 직접 반영이 확인됐습니다. Backend는 Dockerfile이 없어 자리표시자 Digest가 남아 있고, 이 Frontend Digest는 같은 날 ROSA `team4`에 Sync되어 Pod 2개가 Ready이고 Route가 HTTP 200으로 응답합니다. 무중단 동작은 확인하지 못했습니다(**UNVERIFIED**). 이 저장소에는 소스 CI, Release 드라이런, GHCR·GitOps 갱신 절차와 검증용 fixture가 있습니다. GitOps 매니페스트는 `release-guard-gitops`에 있고, ROSA의 GHCR Pull 인증과 Argo CD 등록은 `team4`에 완료했습니다. Backend 이미지의 반영과 실제 이미지 기준 무중단 배포 재검증은 서비스 코드가 준비된 뒤의 작업입니다. `main`은 기본 `scripts/validate.sh`로 자리표시자 Digest를 허용하고 `fixture: true`는 거부하므로, 이미지가 준비된 컴포넌트부터 부분 반영할 수 있습니다. `main`에서 Auto Sync를 켜기 전에 `scripts/validate.sh --strict`를 통과해야 합니다.
 
 GitOps 갱신 통합 테스트는 `validate.sh`를 스텁으로 두고 롤백 절차를 임시 Git 원격에서 재현합니다. 실제 GitOps 저장소와의 계약은 **UNVERIFIED**이며 Orchestrator가 수동으로 확인합니다.

@@ -34,6 +34,7 @@
 - type: `feat`, `fix`, `refactor`, `docs`, `chore`, `ci`, `test`
 - scope: `backend`, `frontend`, `database`, `monitoring`, `scripts`, `docs`, `ci`, `gitops`, `common`
 - 브랜치 이름과 커밋·PR 제목 형식은 CI가 각각 독립적으로 검사하며, 서로의 type을 맞추지 않습니다. 고정 브랜치는 담당 영역을, 커밋과 PR의 type은 실제 변경 목적을 뜻합니다(`feat/backend`에서 `fix`, `refactor`, `test` PR도 올릴 수 있습니다).
+- head가 `main`이고 대상이 `develop`인 역반영 PR은 브랜치 이름을 검사하지 않고 제목만 검사합니다. 제목 scope는 위 목록의 값만 허용하며, 목록에 없는 값(예: `ops`)은 `naming` 검사에서 실패합니다.
 
 ## 작업 흐름
 
@@ -43,6 +44,11 @@
 4. 리뷰와 CI 통과 후 관리자가 병합 커밋 방식으로 병합합니다. 병합 후 `develop` 통합 CI 결과를 확인합니다.
 5. 병합 후 다른 영역의 변경이 `develop`에 들어오므로, 다음 작업을 시작하기 전에 다시 최신 `develop`을 반영합니다.
 6. 완료 기준을 충족하면 Issue를 닫습니다.
+
+## 릴리스와 역반영
+
+- `develop`에서 `main`으로 릴리스 PR을 병합하면 `main`에만 병합 커밋이 생깁니다. 두 브랜치의 이력을 맞추기 위해 `main`에서 `develop`으로 역반영 PR을 올립니다.
+- 역반영 PR은 파일 변경이 없고, 제목은 `chore(common): main 병합 커밋을 develop에 반영`, 본문의 `관련 이슈`에는 릴리스 PR 번호를 적습니다.
 
 ## 기록별 역할
 
