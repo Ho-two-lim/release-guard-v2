@@ -17,6 +17,7 @@ from model import (
     DEFAULT,
     IMAGES,
     LOCK,
+    NS,
     PREFIX,
     ROOT,
     TARGETS,
@@ -348,7 +349,9 @@ class Manager(Base):
                 full = PREFIX + "app-" + n
                 own("deployments", full)
                 own("services", full)
-                req = urllib.request.Request("http://" + full + ":8080/")
+                req = urllib.request.Request(
+                    f"http://{full}.{NS}.svc.cluster.local:8080/"
+                )
 
                 # Disable redirects to keep preview limited to managed services.
                 class NoRedirect(urllib.request.HTTPRedirectHandler):
