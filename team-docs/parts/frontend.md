@@ -4,7 +4,7 @@
 
 ReleaseGuard 대시보드입니다. Backend Manager의 `/api/`를 4초마다 조회해 판정 현황, 접근 매트릭스, 앱과 정책 상태, 위반과 장애 이력을 표시하고, 앱 배포와 정책 변경, 시나리오 실행 요청을 Manager에 보냅니다. 담당자는 강주호(화면)와 권우림(API 연동 공동)입니다.
 
-화면이 따르는 API는 Backend V2.1.1 인수인계 패키지의 `docs/API.md`입니다. 팀 공통 명세(`team-docs/spec/`)에 API 계약이 확정되면 그 문서를 원본으로 삼고 이 문서의 API 절을 링크로 바꿉니다.
+API 계약의 원본은 [팀 공통 API 명세](../spec/api.md)이고, 요청과 응답의 세부 형식은 [Backend API 문서](../../backend/docs/API.md)를 따릅니다. 이 문서는 Frontend가 사용하는 범위만 요약합니다.
 
 ## 범위
 
@@ -69,7 +69,7 @@ HTML, CSS, JavaScript만 사용하며 프레임워크와 빌드 단계가 없습
 | `RG_API_UPSTREAM` | 없음 | `host:port`를 직접 지정하면 위 두 값보다 우선합니다. |
 | `RG_RESOLVER` | `/etc/resolv.conf`의 nameserver | nginx가 대상 이름을 찾을 DNS 서버 |
 
-nginx는 `/api/` 대상 이름을 요청할 때마다 찾습니다. Backend Service가 없거나 아직 준비되지 않아도 Frontend는 시작하며, 그동안 `/api/` 요청만 502로 응답하고 화면은 조회 실패로 표시합니다. Backend V2.1.1 생성기의 이름(`rg-v2-manager`)으로 배포하는 경우 `RG_API_SERVICE=rg-v2-manager`를 지정하십시오.
+nginx는 `/api/` 대상 이름을 요청할 때마다 찾습니다. Backend Service가 없거나 아직 준비되지 않아도 Frontend는 시작하며, 그동안 `/api/` 요청만 502로 응답하고 화면은 조회 실패로 표시합니다. Backend를 검사 환경 생성기의 기본 이름(`rg-v2-manager`)으로 따로 배포하는 경우 `RG_API_SERVICE=rg-v2-manager`를 지정하십시오.
 
 ### 사용하는 API
 
@@ -86,6 +86,7 @@ nginx는 `/api/` 대상 이름을 요청할 때마다 찾습니다. Backend Serv
 - admin 모드에서는 모든 요청에 `X-RG-Token` 헤더를 붙입니다. 토큰은 페이지 메모리에만 두며 새로 고침하면 다시 인증해야 합니다.
 - 응답 `partial=true`는 일부만 변경되었을 수 있다는 뜻이므로 오류 메시지 앞에 `[부분 변경 가능]`을 붙여 표시합니다.
 - 조회 요청은 20초, 관리 요청은 90초 뒤 시간 초과로 처리합니다. nginx의 `proxy_read_timeout`은 100초입니다.
+- 경로, 필드, 오류 형식이 바뀌면 Backend가 [공통 API 명세](../spec/api.md)를 먼저 갱신하고 Frontend가 그 PR을 리뷰합니다.
 
 ## 실행과 테스트
 
@@ -122,12 +123,12 @@ docker run --rm --user 10001:0 -p 8080:8080 -e RG_API_UPSTREAM=host.docker.inter
 
 ## 현재 상태와 미구현
 
-- 화면은 Mock과 로컬 가짜 Manager 서버로만 확인했습니다. 실제 Manager와 ROSA 환경 연동은 Backend 통합 후 확인합니다.
-- API 계약은 Backend V2.1.1 인수인계 패키지 기준이며 팀 공통 명세로 확정되지 않았습니다. 계획서의 출발지 4곳(Internal, Tenant, Edge-Direct, Edge-Office) 기준 화면은 이 계약에 없어 이번 화면에서 제외했습니다.
-- Manager 기본 모드(`RG_AUTH_MODE=demo`)는 관리 API에 인증이 없습니다. GitOps는 Frontend에 공개 Route를 만들고 `/api/`가 같은 Route로 전달되므로, 실제 배포 전에 Backend를 admin 모드로 배포하거나 접근을 제한해야 합니다.
-- 이미지 빌드와 스모크 검사는 이 작업 환경에 Docker가 없어 실행하지 못했습니다. nginx 설정은 같은 템플릿과 시작 스크립트로 만든 설정을 로컬 nginx에서 검사해 기동, `/`, `/mock.js`, `/api/` 전달과 502 응답을 확인했습니다. 이미지 빌드는 `main` 대상 PR의 Release 검사에서 처음 실행됩니다.
-- Backend Service 이름과 API 계약은 GitOps의 `release-guard-backend` 기준이며, Backend V2.1.1의 실제 배포 방식은 Backend 통합 후 확정합니다.
+- Backend(#52)와 공통 명세(#55)가 병합되었습니다. Frontend가 쓰는 API 경로, `/api/state` 필드, 오류 형식, 인증 방식, Service 이름을 코드로 대조했고 일치합니다. 실제 Backend와의 연동은 ROSA에 Backend, PostgREST, 검사 환경이 배포된 뒤 확인합니다.
+- 계획서의 출발지 4곳(Internal, Tenant, Edge-Direct, Edge-Office) 기준 화면은 검사 구조 변경 제안에 맞춰 제외했습니다.
+- GitOps의 Backend는 `RG_AUTH_MODE=admin`으로 설정되어 있습니다. [배포 연동 명세](../spec/deployment.md)에는 아직 팀 합의가 필요한 항목으로 남아 있습니다. Frontend는 공개 Route로 열리고 `/api/`가 같은 Route로 전달되므로 demo 모드로 배포하지 않습니다.
+- Release 빌드(2026-12-10)에서 이미지 빌드와 스모크 검사가 통과했습니다. 임의 UID 실행, `/` 200, `/mock.js` 204, Backend 없이 `/api/` 502를 확인했습니다.
+- Backend Service 이름은 배포 연동 명세와 GitOps의 `release-guard-backend:8080`입니다.
 
 ## 관련 결정
 
-- 아직 없습니다.
+- [내부 Probe 기반 검사 구조 변경 제안](../decisions/probe-architecture.md)(팀 승인 요청 중): Frontend는 이 구조에 맞춰 출발지 4곳 기준 화면을 제외하고 앱 × 업무 서비스 매트릭스로 표시합니다.
